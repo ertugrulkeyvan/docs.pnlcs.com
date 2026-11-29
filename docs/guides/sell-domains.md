@@ -20,6 +20,11 @@ sources:
   - app/Services/DomainMove.php
   - app/Services/DomainHosting.php
   - app/Console/Commands/DomainSyncCommand.php
+  - app/Services/RdapRegistrationDate.php
+  - app/Support/ScheduledWindows.php
+  - config/services.php
+  - resources/views/client/domain-search.blade.php
+  - resources/views/admin/settings/general.blade.php
   - resources/views/admin/config/domain-pricing.blade.php
   - resources/views/client/domains/show.blade.php
   - modules/Registrars/
@@ -183,12 +188,8 @@ next domains reuse it.
 ## 3. How customers buy
 
 - The **domain search** on the public site (`/client/domain-search`) checks
-  availability and puts a name in the cart.
-  Availability is asked of the registrar first, then of the registry: RDAP
-  (the registry's address comes from IANA's list), then port-43 WHOIS. When
-  no one gives a clear answer the name shows **Not checked**, never as taken
-  or free. The server therefore needs outbound HTTPS to `data.iana.org` and
-  the registries' RDAP servers, and outbound port 43 for WHOIS.
+  availability and puts a name in the cart. How a name is checked is
+  described [below](#how-availability-is-checked).
 - During hosting checkout, customers can register or transfer a domain in the
   same order. A domain registered with hosting gets the nameservers of the
   hosting's server (**Setup → Servers**), or else the default nameservers in
@@ -204,6 +205,44 @@ next domains reuse it.
   nightly sync moves it on once the transfer completes.
 - The years they can choose follow **Min Years** and **Max Years**, and WHOIS
   privacy is offered in the cart when the extension has a privacy price.
+
+### How availability is checked
+
+The domain search and the API give the same answer, asked in this order:
+
+1. **The registrar.** The extension's **Auto Registrar** is asked; for an
+   extension on **Manual** (or with none), and for one not in the price list,
+   DomainNameAPI is asked, which can answer only once its credentials are
+   filled in. A registrar that refuses or fails counts as no answer. A
+   registrar that can check many names in one call (DomainNameAPI) gets the
+   searched name and its suggested endings together.
+2. **RDAP**, when the registrar gave no answer. The registry's RDAP server is
+   taken from IANA's list (`https://data.iana.org/rdap/dns.json`, kept for a
+   day), and the registry is asked directly. "No such domain" means free; a
+   domain record means taken.
+3. **Port-43 WHOIS**, when RDAP gave no answer (the extension has no RDAP
+   server, or it did not answer within five seconds). PNLCS knows the WHOIS
+   servers of about 40 extensions, such as `whois.verisign-grs.com` for
+   `.com` and `.net` and `whois.dns.pl` for `.pl`. A reply that uses a
+   registry's "free" wording means free; a reply that is the name's
+   registration record means taken.
+
+Anything else (no answer, a timeout, a rate-limit notice, a reply PNLCS does
+not recognise, an extension with no RDAP and no known WHOIS server) shows the
+name as **Not checked** ("We could not check this name just now"), with no
+price and no add-to-cart button. It is never
+shown as taken or free on a guess.
+
+For this to work, the server PNLCS runs on needs outbound access to:
+
+- HTTPS (port 443) to `data.iana.org` and to the registries' RDAP servers,
+  which IANA's list names (for example `rdap.verisign.com` for `.com`);
+- TCP port 43 to the registries' WHOIS servers;
+- HTTPS to `rdap.org`, which the domain sync uses to look up missing
+  registration dates ([below](#renewals-and-syncing)).
+
+A firewall that blocks these leaves the registrar as the only source: names
+the registrar does not answer for show **Not checked**.
 
 ### A free domain with a product
 
@@ -278,7 +317,8 @@ it by hand.
 **Clients → Domains**, on a domain: the same actions, plus **Sync** (read the
 domain back from the registrar), **Renew** (at the registrar, now),
 **Retry registration** for a paid domain that did not register, changing the
-registrar, and **Move to another client** (by client ID or email; it moves at
+registrar (only registrars that are switched on are offered; a registrar that
+has since been switched off stays selected, marked inactive), and **Move to another client** (by client ID or email; it moves at
 once, with its renewals, and is refused while the domain is on an unpaid
 invoice). The **Billing** card lets you correct the **First Payment** and the
 **Recurring Amount**. **Delete** removes the domain from PNLCS only: it stays
@@ -302,8 +342,19 @@ changes nothing already done. It works for hosting on Panelica servers.
   ahead of expiry and renews at the registrar once it is paid. Reminders go out
   before expiry.
 - Every night PNLCS asks the registrar for each domain's expiry, status and
-  nameservers, and updates its records. A domain shown as active that the
-  registrar does not know raises a notification, at most once a week.
+  nameservers, and updates its records. The sync runs in batches, every 15
+  minutes between 03:00 and 06:00. Each batch takes the domains not checked
+  in the last 23 hours, those checked longest ago first, up to **Domains per
+  sync run** (**Setup → General Settings → Domains → Domains**, default 100),
+  and waits **Delay between domains (ms)** (default 500) after each registrar
+  call. Domains the night's batches do not reach come first the next night.
+  Only domains of registrars that can sync are asked; **Manual** domains are
+  not.
+- Every attempt is recorded: the staff domain page shows **Last sync** with
+  its time and whether it worked. A registrar whose required settings are
+  empty is not called; its domains are marked as failed and the log names
+  the missing settings. A domain shown as active that the registrar does not
+  know raises a notification, at most once a week.
 - When the registrar reports a different expiry date, the next due date moves
   with it only if it was the same as the old expiry date (as an order sets
   it). A due date set apart from the expiry stays where it is. The **Sync**
@@ -313,10 +364,12 @@ changes nothing already done. It works for hosting on Panelica servers.
   nightly sync and the **Sync** button both do this, and a date already
   stored is never changed. **Max RDAP lookups per sync run** (**Setup →
   General Settings → Domains → Domains**, default 100; 0 turns RDAP off)
-  caps how many the nightly sync looks up.
+  caps how many each batch looks up, among the domains in that batch.
 - A domain past its expiry date moves to **grace** for the extension's grace
   period, then to **redemption** for the extension's redemption period, then
-  to **expired**, unless the registrar reports its own status.
+  to **expired**, unless the registrar reports its own status. Every batch
+  does this for all lapsed domains, Manual ones included, whether or not the
+  batch reached them.
 - **Registrar balance watch** (**Setup → General Settings → Domains → Registrar balance
   watch**) warns
   you when your prepaid balance at DomainNameAPI, HRD or OVHcloud falls to a

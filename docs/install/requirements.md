@@ -10,6 +10,7 @@
 | Tools | `git`, `unzip`, `curl`, `cron` |
 | Disk | About 130 MB for the application (code, PHP dependencies, built assets). Leave at least 2 GB free for the database, uploads and logs as they grow. `node_modules` (about 100 MB) is only needed while building. |
 | Memory | 1 GB works for a small install; 2 GB is comfortable with the database on the same server. |
+| Outbound network | HTTPS to your gateways, registrars and server panels. For domain search also HTTPS to `data.iana.org` and the registries' RDAP servers, and TCP port 43 for WHOIS ([how availability is checked](../guides/sell-domains.md#how-availability-is-checked)). |
 
 ## PHP extensions
 
@@ -17,9 +18,10 @@
 `bcmath`, `curl`, `dom`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`,
 `pdo_mysql`, `tokenizer`, `xml`, `zip`.
 
-**Optional:** `imap`, only for turning email in a mailbox into support tickets
-([Support Mail Piping](../guides/support-mail-piping.md)). Everything else
-works without it.
+**Optional:** `imap`, only for reading a mailbox: turning email into support
+tickets ([Support Mail Piping](../guides/support-mail-piping.md)) and reading
+bank transfer notifications in the Bank Payments add-on. Everything else works
+without it.
 
 ## Recommended
 

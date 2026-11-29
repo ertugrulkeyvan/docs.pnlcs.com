@@ -12,6 +12,8 @@ sources:
   - app/Http/Controllers/Admin/SettingController.php
   - app/Services/Mail/ImapMailboxClient.php
   - app/Http/Controllers/Admin/ServerSyncController.php
+  - resources/views/admin/partials/addon-menu.blade.php
+  - app/Services/AdminMenuRegistry.php
 ---
 
 # WHMCS to PNLCS
@@ -54,7 +56,7 @@ what PNLCS does not have. For moving your data, see
 | Support → Announcements, Downloads, Knowledgebase, Network Issues | **Support** menu, same entries (**Knowledge Base**) |
 | Support → Predefined Replies | **Setup → Predefined Replies** |
 | Reports | **Reports** |
-| Addons menu | **Extensions** menu, shown only while an active addon adds pages ([Modules](../guides/modules.md#extensions)) |
+| Addons menu | An active addon puts its links in the menu where they belong (KSeF and Bank payments under **Billing**). Links it does not place go into an **Add-ons** menu, shown only while there is one ([Modules](../guides/modules.md#add-ons)) |
 
 ## Utilities menu
 
@@ -92,13 +94,14 @@ what PNLCS does not have. For moving your data, see
 | Support → Escalation Rules | **Setup → Ticket Escalation Rules** ([details](../guides/support-mail-piping.md#escalation-rules)) |
 | Support → Spam Control | **Setup → Ticket Spam Filter** |
 | Email Templates | **Setup → Email Templates** |
-| Addon Modules | **Extensions** page in the settings sidebar ([Modules](../guides/modules.md#extensions)) |
+| Addon Modules | **Setup → Add-ons** ([Modules](../guides/modules.md#add-ons)) |
 | Client Groups | **Setup → Client Groups** |
 | Custom Client Fields | **Setup → Custom Fields** ([Custom client fields](../guides/custom-fields.md)) |
 | Notifications | **Setup → Notification Channels** |
 | Other → Banned IPs, Banned Emails | **Setup → Banned IPs**, **Banned Emails** |
 | Other → Database Backups | The nightly `pnlcs:db-backup` ([Backups](../install/backups.md)) |
-| (none) | **Setup → Modules**, one list of every server, gateway, registrar, SSL and addon module ([Modules](../guides/modules.md)) |
+| (none) | **Setup → Modules**, one list of every server, gateway, registrar, SSL and addon module, and **Setup → Server modules** with only the server modules ([Modules](../guides/modules.md)) |
+| (none) | **Setup → Invoice items**: ready-made lines, in groups, to add to invoices you create by hand |
 | (none) | **Setup → Appearance**: themes, logo, colours, home page ([Themes and branding](../guides/themes-and-branding.md)) |
 | (none) | **Setup → Languages**: languages and translations ([Languages](../guides/languages.md)) |
 

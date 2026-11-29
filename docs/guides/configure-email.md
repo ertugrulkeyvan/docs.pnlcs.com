@@ -8,6 +8,7 @@ sources:
   - app/Http/Controllers/Admin/LogController.php
   - app/Listeners/ApplyEmailTemplate.php
   - app/Rules/EmailList.php
+  - app/Listeners/BrandEmailSubject.php
 ---
 
 # Configure Email
@@ -72,6 +73,12 @@ Templates**:
   you change it, your text is sent instead; **Use the built-in email** goes
   back to the built-in one and keeps your text for later.
 - **New Device Sign-in** is installed disabled.
+
+Every subject is sent with your company name in front, for example
+`Example Hosting — Invoice #1001`, so you do not need to put it in the
+template subjects. A subject that already starts or ends with the name is not
+given a second copy. Which name is used is set in
+[White-label](themes-and-branding.md#white-label).
 
 ## What was sent
 

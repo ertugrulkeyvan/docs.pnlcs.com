@@ -7,12 +7,13 @@ sources:
   - app/Support/MailTransport.php
   - app/Http/Middleware/SetLocale.php
   - app/Services/Updates/Preflight.php
+  - app/Services/RdapAvailability.php
 ---
 
 # Environment Variables
 
 Every variable PNLCS reads from `.env`: each `env()` call in `config/`,
-together with what `.env.example` ships. That is 124 variables read in
+together with what `.env.example` ships. That is 128 variables read in
 `config/` and 3 more that only `.env.example` names.
 
 Most settings live in the admin area, not here. `.env` holds what PNLCS needs
@@ -234,6 +235,10 @@ the log, not sent. A sender address and name filled in on the panel replace
 | `PNLCS_UPDATE_INDEX_URL` | `https://api.github.com/repos/Panelica/pnlcs/releases?per_page=30` | — | Where the updater looks for releases ([Updating](../install/updating.md)) |
 | `PNLCS_UPDATE_PUBLIC_KEY` | the PNLCS release key | — | Base64 of a PEM public key that replaces the release key. For testing the updater only: a package not signed with this key is refused |
 | `RDAP_BASE` | `https://rdap.org` | — | The RDAP service asked for a domain's registration date when PNLCS has none ([Renewals and syncing](../guides/sell-domains.md#renewals-and-syncing)) |
+| `RDAP_BOOTSTRAP` | `https://data.iana.org/rdap/dns.json` | — | IANA's list of each extension's RDAP server. The domain availability check asks the registry's own RDAP server from this list, and falls back to WHOIS when there is none or it does not answer |
+| `ADDONS_FULFILLMENT_ENABLED` | `false` | `false` | `true` lets the add-on executor carry out product add-ons marked for automatic fulfilment through the service's module ([Add-on executor](../developer/addon-executor.md)). Off, sales, invoices and billing of add-ons work as before |
+| `ADDONS_FULFILLMENT_PROCESSING_TIMEOUT` | `15` | `15` | Minutes after which an add-on execution still marked as processing is taken back and tried again |
+| `ADDONS_TEST_MODULE_ENABLED` | `false` | `false` | Registers the add-on test module, and only when `APP_ENV` is `local` or `testing`. Development only; never on a live site |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | — | Address of the service behind **Translate with AI**, for an OpenAI-compatible endpoint other than OpenAI's. The key and model are set on **Setup → Languages** |
 
 ## Other

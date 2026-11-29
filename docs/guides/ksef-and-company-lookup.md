@@ -8,6 +8,8 @@ sources:
   - app/Services/InvoicePdfService.php
   - app/Mail/KsefInvoiceIssuedMail.php
   - resources/views/admin/ksef/index.blade.php
+  - resources/views/admin/ksef/imported-show.blade.php
+  - app/Services/AdminMenuRegistry.php
   - resources/views/admin/config/addon-output.blade.php
   - resources/views/components/company-lookup.blade.php
   - app/Http/Controllers/Admin/AddonController.php
@@ -19,7 +21,8 @@ Two addons for selling in Poland:
 
 - **KSeF (e-Invoices)** hands paid invoices to KSeF, the Polish national
   e-invoicing system, and emails the customer the invoice with its KSeF
-  number.
+  number. It also reads back the sales and cost invoices KSeF holds for your
+  NIP.
 - **Company Lookup (PL)** fills in a Polish company's name and address from
   its NIP (tax number) on the admin client form.
 
@@ -28,8 +31,9 @@ install.
 
 ## Switch an addon on
 
-Addons live on the **Extensions** page, in the sidebar of the **Setup**
-pages (see [Modules](modules.md#extensions)). Press **Activate** next to the
+Addons live on the **Add-ons** page: **Setup → Add-ons**, also in the
+sidebar of the **Setup** pages (see [Modules](modules.md#add-ons)). Press
+**Activate** next to the
 addon, then **Open** to reach its settings. Settings can only be saved while
 the addon is active. They are stored encrypted in the database.
 
@@ -62,9 +66,16 @@ Both pages need the **manage products** permission.
   with this certificate; there is no separate API token.
 - Your company name and address filled in under **Setup → General Settings →
   Company → Company Information**: they are the seller name and address on
-  the invoice.
-- Your customers' NIP in their **Tax ID / VAT Number** field. A customer
-  without one is sent as a buyer with no tax number.
+  the invoice. They are taken from the seller details frozen on the invoice
+  when it was issued ([Invoices](invoices.md#the-pdf)), so a later change to
+  your company details does not change what is sent for an older invoice.
+  The seller NIP is always the **Taxpayer NIP** below, the one the KSeF
+  session signs in with, not the tax ID in General Settings.
+- Your customers' NIP in their **Tax ID / VAT Number** field. Prefixes and
+  dashes are dropped. A customer without one, or with a number that is not a
+  valid NIP, is sent as a buyer with no tax number.
+- Each line's **Unit** is sent as the unit of measure; a line without one is
+  sent as `szt.`.
 - A working [queue](../reference/scheduled-commands.md#the-queue). With
   `QUEUE_CONNECTION=database` the submission runs within a minute of the
   payment. With `sync` it runs while the payment is being recorded, which
@@ -72,11 +83,11 @@ Both pages need the **manage products** permission.
 
 ### Settings
 
-**Extensions → KSeF (e-Invoices) → Open → Settings**
+**Setup → Add-ons → KSeF (e-Invoices) → Open → Settings**
 
 | Setting | What to enter |
 |---|---|
-| **Taxpayer NIP** | Your NIP, the seller. |
+| **Taxpayer NIP** | Your NIP, the seller: 10 digits, without the `PL` prefix. |
 | **Environment** | **Integracja** (test system with test data, no legal effect; the default), **Demo** (pre-production, no legal effect) or **Prod** (real invoices). |
 | **Private key (PEM)** | The private key of your MCU certificate. |
 | **Private key passphrase** | Only if the key is protected by one. Left empty on a later save, the stored one is kept. |
@@ -98,10 +109,24 @@ only then switch to **Prod**.
 
 ### Follow the submissions
 
-**Billing → KSeF Status** (shown only while the addon is active; also the
-**KSeF Status** button on the addon page) lists every invoice handed to KSeF,
-newest first: invoice, client, amount, status, KSeF number and when it was
-sent. A failed submission shows KSeF's error message under its row.
+**Billing → KSeF** (shown only while the addon is active, to staff with the
+**manage products** permission; also the **KSeF** button on the addon page)
+opens the **KSeF (e-Invoices)** screen. Its **Test connection** button is here
+too. The screen has three tabs, **Sent invoices**, **Sales invoices** and
+**Cost invoices**, and a **Year** and **Month** filter that starts on the
+current month; 20 rows to a page.
+
+**Sent invoices** lists the invoices PNLCS handed to KSeF in the chosen month
+by the date they were sent, newest first: invoice, client, amount, status,
+KSeF number and when it was sent. A failed submission shows KSeF's error
+message under its row.
+
+!!! warning "Submissions that never got through are not listed"
+    The month filter reads the date an invoice was sent. A submission that is
+    still **Pending**, or that failed with **Error** on its first attempt,
+    has no such date, so in this release it does not appear on any month and
+    its **Resend** button cannot be reached. Look for failed submissions in
+    **Utilities → System Logs → Module Logs** (below).
 
 | Status | Meaning |
 |---|---|
@@ -118,12 +143,38 @@ number or the error.
 ### Retries and corrections
 
 - There is **no automatic retry**. An invoice in **Error** (or stuck in
-  **Pending**) stays there until you press **Resend**, which queues it again.
-  Fix the cause first: the error text says what KSeF refused.
+  **Pending**) stays there until you press **Resend** on its row, which queues
+  it again. Fix the cause first: the error text says what KSeF refused. (See
+  the warning above about rows that have no sent date.)
 - **Mark corrected** on a sent or accepted invoice only changes its status
   here. It does not send anything to KSeF. Issue the correction invoice
   yourself; once paid it is sent to KSeF like any other invoice, as a normal
   invoice rather than a correction.
+
+### Invoices KSeF holds for you
+
+The **Sales invoices** and **Cost invoices** tabs show what KSeF itself holds
+for your NIP, not only what PNLCS sent:
+
+- **Sales invoices**: invoices issued under your NIP, including ones issued
+  outside PNLCS.
+- **Cost invoices**: invoices other companies issued to you. An invoice
+  whose seller is your own NIP is never listed as a cost.
+
+Each row shows the invoice number, issue date, the buyer (sales) or seller
+(costs), net, VAT and gross, the KSeF number and when it was imported. The
+month filter reads the issue date. Click the number for the invoice's
+details and its XML, with **Download XML**. These are a read-only copy: no
+invoice, client or payment is created in PNLCS.
+
+The import runs every four hours while the addon is active
+(`pnlcs:ksef-import-invoices`, listed as **KSeF invoice import** on the
+automation status page), and **Import from KSeF** at the top of the screen
+queues one now; it needs a working queue. The first import reads the
+current year by issue date. Later imports continue from the last successful
+one, by the date KSeF stored the invoice. KSeF is asked for at most three
+months at a time, and an invoice already imported is updated rather than
+added twice.
 
 ### Known limits
 
@@ -139,10 +190,10 @@ invoice.
 
 ### Switching it off
 
-**Deactivate** on the Extensions page. Paid invoices are no longer queued,
-**Billing → KSeF Status** disappears, the KSeF block leaves the PDFs, and the
-normal "invoice created" email comes back. Submissions already made stay
-recorded.
+**Deactivate** on the Add-ons page. Paid invoices are no longer queued, the
+import stops, **Billing → KSeF** disappears, the KSeF block leaves the PDFs,
+and the normal "invoice created" email comes back. Submissions and imported
+invoices already recorded stay.
 
 ## Company Lookup (PL)
 
@@ -184,7 +235,7 @@ the application log; the others are still used.
 
 ### Settings
 
-**Extensions → Company Lookup (PL) → Open**
+**Setup → Add-ons → Company Lookup (PL) → Open**
 
 The top of the page lists the four registers, whether each has a key, its
 address, and a **Test** button that tries a connection.

@@ -11,6 +11,8 @@ sources:
   - app/Services/BillingCycleHelper.php
   - resources/views/admin/products/create.blade.php
   - resources/views/admin/products/edit.blade.php
+  - app/Services/AddonService.php
+  - app/Models/Invoice.php
 ---
 
 # Products, Services, Orders & Invoices
@@ -71,6 +73,11 @@ When a customer checks out, PNLCS creates an **order**. The order:
   each domain registration or transfer (a domain ordered with hosting is its
   own line in the cart)
 
+An addon bought later for a running service gets an order and an invoice of
+its own, and becomes active when that order is accepted (usually by paying
+the invoice); see
+[Product addons](../guides/promotions-and-addons.md#how-addons-are-sold-and-billed).
+
 Order statuses:
 
 | Status | Meaning |
@@ -110,7 +117,14 @@ on top. Each invoice keeps the mode it was issued with.
 order, activates and provisions the service (unless its product waits for an
 admin), credits affiliates, and sends the welcome email. Paying a renewal
 invoice moves the service's next due date on by one billing cycle; the
-renewal line names that period, from the due date to the next one.
+renewal line names that period, from the due date to the day before the next
+one, and/or the billing cycle, as set under **Setup → General Settings →
+Invoicing → Invoices** ([Invoices](../guides/invoices.md#what-a-recurring-line-says)).
+
+An invoice keeps what it was issued with: the customer's details, your own
+company details, logo and bank accounts are copied onto it, so later changes
+do not rewrite it. It also stays when the customer's account is deleted for
+good; only the link to the account is cleared.
 
 ## Service — what the customer owns
 

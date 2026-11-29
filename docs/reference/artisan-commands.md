@@ -4,6 +4,8 @@ sources:
   - modules/Servers/PanelicaLicense/Console/SyncLicensesCommand.php
   - routes/console.php
   - app/Services/DomainSyncChanges.php
+  - modules/Ksef/Console/ImportKsefInvoicesCommand.php
+  - modules/Addons/BankPayments/Console/
 ---
 
 # Artisan Commands
@@ -55,12 +57,13 @@ nothing.
 | `pnlcs:proxmox-tasks` | Moves on Proxmox reinstalls, restores and rollbacks that are under way | none |
 | `pnlcs:proxmox-capacity` | Warns staff when a Proxmox node has given out more of its memory or disk than the server's capacity alert line | none |
 | `pnlcs:panelica-licenses` | Finds servers installed with a Panelica license link, buys their licenses and reads bought ones back | `--service=` checks one service now |
+| `pnlcs:addon-executions:process` | Carries out the product add-on fulfilment steps that are waiting or due for a retry ([Add-on executor](../developer/addon-executor.md)). Does nothing while `ADDONS_FULFILLMENT_ENABLED` is off, the default | `--limit=` how many one run handles (default 25); `--id=` one execution |
 
 ## Domains and SSL
 
 | Command | What it does | Options |
 |---|---|---|
-| `pnlcs:domain-sync` | Reads expiry, status and nameservers from the registrars, and fills a missing registration date. A due date that was the same as the old expiry date moves with a corrected expiry; one set apart from it stays | `--domain=` one domain name; `--dry-run` reports what would change |
+| `pnlcs:domain-sync` | Reads expiry, status and nameservers from the registrars, and fills a missing registration date. Each run checks one batch (**Domains per sync run**, default 100), the longest unchecked first, and a domain at most once a day. A due date that was the same as the old expiry date moves with a corrected expiry; one set apart from it stays | `--domain=` one domain name; `--dry-run` reports what would change |
 | `pnlcs:domain-renewal-reminders` | Warns customers before their domains expire, and again during the grace period | `--dry-run` lists what would be sent |
 | `pnlcs:registrar-balance` | Warns when the registrar balance falls to the floor you set | `--force` sends the warning even if one went out today |
 | `pnlcs:ssl-expiry-check` | Emails about certificates about to expire | none |
@@ -75,6 +78,17 @@ nothing.
 | `pnlcs:ticket-auto-close` | Closes tickets left inactive in a status that closes automatically | `--dry-run` |
 | `pnlcs:prune-logs` | Deletes old rows from the log and history tables, by the retention settings | `--dry-run`; `--table=` one table only |
 | `pnlcs:db-backup` | Dumps the database to a gzip file and removes the oldest ([Backups](../install/backups.md)) | `--dir=` target folder (default `storage/app/backups/db`); `--retention=` how many to keep (default: the backup retention setting, else 7); `--php` dumps over PHP's own connection even when `mysqldump` is installed |
+
+## Repairs after an upgrade
+
+Not scheduled. Each is run once by hand, `--dry-run` first; see
+[Scheduled commands](scheduled-commands.md#one-off-repairs-after-an-upgrade).
+
+| Command | What it does | Options |
+|---|---|---|
+| `pnlcs:translate-invoice-cycles` | Rewrites the English billing cycle in older invoice lines ("Hosting (monthly)") in the invoice's language, on unpaid, overdue and draft invoices | `--dry-run` |
+| `pnlcs:translate-domain-lines` | The same for older English domain lines ("Domain Registration: …") | `--dry-run`; `--include-paid` also changes paid invoices |
+| `pnlcs:sync-addon-due-dates` | Sets the due date of every addon that is not cancelled or terminated to its service's due date | `--dry-run` |
 
 ## Updates
 
@@ -95,6 +109,16 @@ How updating works, and what it keeps, is on [Updating](../install/updating.md).
 | `pnlcs:lang-write <locale>` | Writes a language's translations from the database (the editor, **Translate with AI**) into its `lang/<locale>/` files ([Translations](../developer/translations.md#from-an-install-into-the-files)) | `--group=` one file only (`admin`, `client`, `auth`, …); `--clear` removes the database rows once they are in the files; `--dry-run` |
 | `pnlcs:api-docs` | Writes the API reference pages under `docs/api/` from the route table | `--check` fails when the pages on disk differ from what it would write |
 | `pnlcs:i18n-convert` | Developer tool: rewrites hard-coded English in views, layouts, controllers and email templates into translation calls, after seeding the translations. It edits PNLCS's own files; do not run it on an installation | `--seed-only`, `--blades-only`, `--controllers-only`, `--layouts-only`, `--emails-only`, `--dry-run` |
+
+## From modules
+
+These come with a module and are there only while it is installed.
+
+| Command | What it does | Options |
+|---|---|---|
+| `pnlcs:ksef-import-invoices` | Imports the sales and cost invoices KSeF holds ([KSeF](../guides/ksef-and-company-lookup.md)). Does nothing while the KSeF add-on is off | none |
+| `pnlcs:bank-payments:sync` | Reads the active bank mailboxes, reads the transfers and matches them to open invoices. Outside the bank's booking window it skips a mailbox, except in test mode. Only while the Bank payments add-on is active | `--mailbox=` one mailbox, by ID or name; `--days=` how far back the first read goes; `--limit=` most messages read in one run; `--force` reads now, outside the booking window |
+| `pnlcs:bank-payments:rematch` | Works out the invoice candidates again for transfers still waiting. Only while the Bank payments add-on is active | `--transaction=` one transaction, by ID; `--limit=` most transactions (default 200) |
 
 ## Not under `pnlcs:`
 

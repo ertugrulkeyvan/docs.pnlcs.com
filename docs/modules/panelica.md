@@ -49,7 +49,7 @@ The module never installs Panelica, opens firewall ports or creates API keys.
     - **Hostname**: the panel's host name, the name its certificate is for. The customer's webmail, phpMyAdmin
       and sign-in links are built from it.
     - **IP Address** (optional): when the host name does not resolve, or resolves to a different address, API
-      calls go to this address instead.
+      calls go to this address instead. An IPv6 address works too; PNLCS puts it in brackets in the URL.
     - **Port**: the panel port, 8443 by default.
     - **API Key**: the `pk_live_...` key. **API Secret**: the `sk_live_...` secret. Both are stored encrypted.
       Username is not used.

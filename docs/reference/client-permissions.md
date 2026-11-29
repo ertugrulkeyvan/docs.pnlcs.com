@@ -54,7 +54,7 @@ These have no permission and open to any login on the account: the client
 area home page, downloads, the knowledge base, announcements, network status,
 the store, domain search and the cart (up to the checkout), and the login's
 own things: password, two-factor authentication, the **Security** page
-(sign-in history and sessions), phone verification, email verification, and
+(sign-in history and sessions), phone verification (by SMS or WhatsApp), email verification, and
 switching accounts.
 
 Two pages are kept to the **owner** by their own check, whatever the

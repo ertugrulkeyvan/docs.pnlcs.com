@@ -43,8 +43,8 @@ before they approve a shop.
 
 Four Turkish statutory forms are added when **Setup → General Settings →
 Company → Localization → Default Country** is Turkey, or when **Publish the Turkish statutory
-forms** is ticked there (for a seller elsewhere who sells to consumers in
-Turkey): the KVKK notice (`kvkk`), the Distance Sales Agreement
+forms** is ticked under **Setup → General Settings → Company → Terms and
+Privacy** (for a seller elsewhere who sells to consumers in Turkey): the KVKK notice (`kvkk`), the Distance Sales Agreement
 (`distance-sales`), the Pre-Contractual Information Form (`pre-information`)
 and the hosting provider registration (`yer-saglayici`). Their text is
 Turkish only; English readers of the first three get a short English note

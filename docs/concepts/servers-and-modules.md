@@ -64,7 +64,8 @@ Accounts**. The service then stays on that server.
 registrars, SSL modules and addons), whether it is *Built-in* or
 *Third-party*, how much uses it, and a **Switch off** button: a module that is
 switched off is no longer offered for new servers or products, and what
-already uses it keeps working. See [Modules](../guides/modules.md).
+already uses it keeps working. **Setup → Server modules** shows the same
+list with only the server modules. See [Modules](../guides/modules.md).
 
 A third-party module is a folder under `modules/` with a `pnlcs.json`
 manifest; PNLCS finds it by itself, and a built-in module of the same name

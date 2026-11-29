@@ -13,6 +13,8 @@ sources:
   - modules/Addons/StaffBoard/StaffBoardModule.php
   - app/Http/Controllers/Admin/AddonController.php
   - routes/admin.php
+  - app/Services/AdminMenuRegistry.php
+  - resources/views/admin/layouts/app.blade.php
 ---
 
 # Quotes, Projects and the Staff Board
@@ -107,25 +109,25 @@ in the API ([Quotes](../api/quotes.md)).
 
 ## Switching on an extension
 
-Project Management and Staff Board are **extensions** (addon modules). Both
+Project Management and Staff Board are **add-ons** (addon modules). Both
 are off until you activate them:
 
-1. Open the **Extensions** page: in the Setup sidebar under *Other*, or
-   **Setup → Modules** and **Configure** next to *Addons*.
-2. Press **Activate** on the extension.
-3. Its entries then appear in the **Extensions** menu in the top bar.
-   **Open** on the Extensions page shows the extension's own page and its
-   **Settings**.
+1. Open the **Add-ons** page: **Setup → Add-ons**, in the Setup sidebar under
+   *Other*, or **Setup → Modules** and **Configure** next to *Addons*.
+2. Press **Activate** on the add-on.
+3. Its entries then appear in the **Add-ons** menu in the top bar (the menu
+   is shown once an active add-on puts an entry in it). **Open** on the
+   Add-ons page shows the add-on's own page and its **Settings**.
 
-See [Modules → Extensions](modules.md#extensions).
+See [Modules → Add-ons](modules.md#add-ons).
 
 ## Project Management
 
 Projects record work you do for a client: a status, dates, a task list and
 a message timeline.
 
-With the extension active, the **Extensions** menu has **Projects** and
-**Create Project**. The extension's own page (**Open**) lists the 50 most
+With the add-on active, the **Add-ons** menu has **Projects** and
+**Create Project**. The add-on's own page (**Open**) lists the 50 most
 recent projects.
 
 The project screens themselves need the **list projects** permission to
@@ -168,7 +170,7 @@ written on client profiles (the **Notes** tab of a client), with the
 author and how long ago each was written. Notes marked **Sticky** come first,
 labelled *PINNED*. Only staff can see the board.
 
-With the extension active, it is under **Extensions → Staff Board**.
+With the add-on active, it is under **Add-ons → Staff Board**.
 
 You don't post on the board itself: write a note on a client's **Notes** tab
 and it appears there. The settings *Posts Per Page* and *Allow Markdown in

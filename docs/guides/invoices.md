@@ -18,6 +18,10 @@ sources:
   - resources/views/admin/clients/credit.blade.php
   - resources/views/admin/settings/general.blade.php
   - resources/views/pdf/invoice.blade.php
+  - resources/views/admin/products/invoice-items.blade.php
+  - resources/views/admin/clients/show.blade.php
+  - app/Models/Invoice.php
+  - app/Services/InvoiceLineDescription.php
 ---
 
 # Invoices, Credit and Refunds
@@ -37,7 +41,9 @@ cancel, send or remind them in one go.
 
 ## Create an invoice by hand
 
-**Add New → New Invoice**:
+**Add New → New Invoice**, or **Add invoice** on the **Invoices** tab of a
+client's page (staff with the permission to create invoices), which opens the
+same form with that client chosen:
 
 1. **Select Client**.
 2. Add the **Line Items**. Typing a **Description** suggests your active
@@ -66,15 +72,21 @@ per tax rate on the invoice.
 ### The catalogue
 
 Goods and services you bill often, but do not sell in the shop, go in the
-catalogue: **Setup → Products/Services → + Add product/service**, with a
-**Product Name**, **Price**, **Unit** and one of your tax rates. They are
-listed in the page's **Products/Services** card and offered in the
-description box of a new invoice.
+catalogue: **Setup → Invoice items → Add Invoice Item**, with a **Product
+Name**, **Price**, **Unit**, a **Group** and one of your tax rates. They are
+offered in the description box of a new invoice.
+
+The **Invoice items** page lists them 25, 50 or 100 to a page, filtered by
+group and sorted by group, name or price. **Groups and subgroups** on the
+same page sorts them into groups, each with at most one level of subgroups
+(**New group**, with the **Type** *Group* or *Subgroup* and, for a subgroup,
+its **Parent group**). Deleting a group leaves its items without a group; a
+group that still has subgroups cannot be deleted until they are.
 
 ## Change an invoice
 
-On the invoice's page, each line's description, quantity, price and tax rule
-can be edited in place (press Enter to save), **+ Add Item** adds a blank line
+On the invoice's page, each line's description, quantity, unit, price and tax
+rule can be edited in place (press Enter to save), **+ Add Item** adds a blank line
 and **×** deletes one. Totals are recalculated each time.
 
 The lines of a **Paid**, **Cancelled** or **Refunded** invoice cannot be
@@ -113,6 +125,10 @@ customer has no credit (see [Use credit](#use-credit)).
 
 Paying an invoice in full sets off everything that follows a payment: the
 order is accepted, services are set up or renewed.
+
+For bank transfers in złoty, the
+[Bank payments add-on](payment-gateways.md#bank-payments-add-on) can match
+incoming transfers to invoices and record the payment for you.
 
 ### Cancel
 
@@ -238,7 +254,28 @@ same series. This works in the proforma scheme too. The number continues from th
 already issued, so changing the scheme does not restart the count. With
 **Reset numbering each year**, only this year's invoices count, so each
 January starts again at 1. The card shows the **Last invoice** and a
-**Preview** of the next.
+**Preview** of the next; with the proforma scheme on, its own **Last
+proforma** and **Preview** are shown under it.
+
+### What a recurring line says
+
+**Invoice line period description** (same card) decides how the lines PNLCS
+writes for services, addons, domain registrations and domain renewals
+describe what they pay for:
+
+- *Billing cycle only*: `Web Hosting (Monthly) — example.com`
+- *Date range only*: `Web Hosting — example.com — 2026/12/01 - 2026/12/31`
+- *Billing cycle and date range* (the default): both.
+
+The date range runs from the due date to the last day the payment covers. A
+domain line names its term in years instead of a cycle. The wording is in
+the customer's language. Invoices already issued keep the text they had.
+
+Lines written by older releases may still carry an English cycle name or
+domain wording. Two commands, run by hand, rewrite them on open invoices in
+the document's language: `pnlcs:translate-invoice-cycles` and
+`pnlcs:translate-domain-lines` (both with `--dry-run`; see
+[Scheduled Commands](../reference/scheduled-commands.md#running-a-command-by-hand)).
 
 For bank transfers, customers quote a short reference instead of the invoice
 number: **Payment reference prefix** (**Setup → General Settings → Invoicing
@@ -252,16 +289,28 @@ client area, and it comes with the invoice email. It shows:
 
 - your logo (**Setup → Appearance**) and company details, with the registered
   company name from **Legal identity** when it differs from the brand
-  ([Legal Pages and Consent](legal-pages.md#what-the-documents-fill-in-from-your-settings));
+  ([Legal Pages and Consent](legal-pages.md#what-the-documents-fill-in-from-your-settings)),
+  and the bank accounts of **Bank Transfer**. These are copied onto the
+  invoice when it is issued (a draft when it is published), the logo as a
+  file of its own, so changing your company details or logo later does not
+  change invoices already issued. Invoices issued before 1.31.0 have no such
+  copy and still print your current details;
 - the customer's details as they were when the invoice was issued: changing
   the customer's address later does not change old invoices;
+- the payment method: the one on the invoice, or else the customer's
+  default;
 - each line with its tax rate, the tax per rate, any credit applied and the
-  total;
+  total. The **Unit** column is printed only when a line has a unit. In a
+  line PNLCS wrote, the part after the first `—` (the domain and the period) is printed on a second, smaller line;
 - the amount in the billing currency and the rate, when there is one
   ([Currencies](currencies.md#on-the-invoice-pdf));
 - on an invoice that carries no tax, your **Notice on documents without tax**
   ([Tax Rules](tax-rules.md#a-notice-on-documents-without-tax));
 - the invoice's notes.
+
+Invoices outlive the customer's account. When a client is deleted for good,
+their invoices stay, with the customer details copied onto them; only the
+link to the account is cleared.
 
 That is the built-in design. To use your own, upload an HTML template per
 language under **Language templates** (**Setup → General Settings →

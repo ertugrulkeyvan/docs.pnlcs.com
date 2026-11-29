@@ -9,6 +9,7 @@ sources:
   - app/Models/BannedEmail.php
   - resources/views/admin/settings/general.blade.php
   - resources/views/admin/orders/show.blade.php
+  - app/Services/AddonService.php
 ---
 
 # Fraud Screening
@@ -20,6 +21,10 @@ for it, and it waits for you under **Orders → Fraud**.
 Screening runs for every order: from the shop, from **Add New → New Order**,
 and from the API (`addorder`). It never stops an order because of a missing
 key or a provider outage; it just scores with what it has.
+
+An add-on ordered for a service that is already running (by the customer from
+the service page, or by staff on the service) gets an order of its own, and
+that order is not screened.
 
 ## The built-in rules
 

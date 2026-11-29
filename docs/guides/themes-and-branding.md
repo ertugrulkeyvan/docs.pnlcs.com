@@ -8,6 +8,7 @@ sources:
   - resources/views/admin/settings/appearance.blade.php
   - resources/views/admin/settings/general.blade.php
   - database/seeders/HomepageSectionSeeder.php
+  - app/Listeners/BrandEmailSubject.php
   - themes/
 ---
 
@@ -65,6 +66,11 @@ and off, and edit their content; changes show on the welcome page at once.
 - **Company Name**, **Company URL**, **Support Email** and **Copyright Text**
   (shown in the footer after © and the year). The company name set here is
   used in place of the one in General Settings.
+- Every email PNLCS sends starts its subject with your company name, for
+  example `Example Hosting — <the template's subject>`: the white-label **Company Name**
+  if you set one, otherwise **Registered company name** from **Setup → General
+  Settings → Company → Legal identity** (or the company name, if that is
+  empty).
 - **Remove PNLCS / Panelica branding references**: takes the PNLCS and GitHub
   mentions out of the public footer and the admin footer.
 

@@ -16,6 +16,7 @@ sources:
   - app/Http/Controllers/SitemapController.php
   - app/Console/Commands/DbBackupCommand.php
   - app/Console/Commands/CurrencyUpdateCommand.php
+  - app/Console/Commands/DomainSyncCommand.php
   - routes/console.php
 ---
 
@@ -126,7 +127,7 @@ properties are the parameters, and every name in the first column fires.
 | `AfterRegistrarRegistrationFailed` | domain, domainid, error | a paid domain's registration was refused, or its registrar module is not available (at payment, or a retry from the admin domain page) |
 | `DomainRenewed` / `AfterRegistrarRenewal` (event) | domain, years | a renewal went through at the registrar, or was recorded for a domain with no registrar module |
 | `DomainTransferStarted` / `AfterRegistrarTransfer` (event) | domain | the registrar accepted a transfer request (it completes days later at the registry) |
-| `DomainExpired` (event) | domain, status | the daily domain sync moved a domain past its expiry date to `grace`, `redemption` or `expired` |
+| `DomainExpired` (event) | domain, status | the nightly domain sync (a run every 15 minutes, 03:00–06:00) moved a domain past its expiry date to `grace`, `redemption` or `expired` |
 
 ### Clients & Support
 | Hook | Params | When |

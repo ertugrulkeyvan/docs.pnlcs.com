@@ -21,7 +21,7 @@ If you already host customers on Plesk, you can bill them from PNLCS without rec
 2. On the client's page, add a service for a Plesk product, select the server and leave **Create the account on the server now** unticked.
 3. In **Link to an existing account**, choose the subscription. The list shows the domain and its owner.
 
-Linking only records the subscription and its owner in PNLCS. **Nothing on Plesk changes.** When a customer owns the subscription, the service's username becomes the customer's login; a subscription the administrator or a reseller owns is linked on its own, without an owner; its domain, if empty, becomes the subscription's name. A subscription already managed by another live service cannot be linked twice.
+Linking only records the subscription and its owner in PNLCS. **Nothing on Plesk changes.** When a customer owns the subscription, the service's username becomes the customer's login; a subscription the administrator or a reseller owns is linked on its own, without an owner; its domain, if empty, becomes the subscription's name. A subscription already managed by another live service cannot be linked twice. When the link is refused (the subscription is gone from Plesk, or another service manages it), no service is added: the form comes back with the reason.
 
 ## Importing every subscription at once
 
@@ -80,7 +80,7 @@ Existing resellers appear on the sync page marked **Reseller**, with their resel
 !!! danger
     Terminate cannot be undone. On a service billed for an existing site, use it only when you really want the site removed from Plesk.
 
-A service recorded before the subscription id was stored keeps the old behaviour: suspend, unsuspend and terminate act on the whole Plesk customer.
+A service recorded before the subscription id was stored keeps the old behaviour: suspend, unsuspend and terminate act on the whole Plesk customer. Terminate is refused if that id is not a Plesk customer, so a reseller is never removed this way.
 
 ## Limits
 

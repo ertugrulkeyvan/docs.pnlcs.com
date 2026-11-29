@@ -5,6 +5,7 @@ sources:
   - app/Services/Module/ModuleRegistry.php
   - app/Services/AddonManager.php
   - app/Services/ReportManager.php
+  - app/Services/AdminMenuRegistry.php
   - resources/views/admin/config/modules.blade.php
   - resources/views/admin/layouts/app.blade.php
   - modules/
@@ -28,6 +29,9 @@ SSL and addon module, grouped by type, each with:
 - **Switch on / Switch off**.
 - **Configure**: opens the module type's own settings page.
 
+**Setup → Server modules** is the same screen with only the server modules on
+it.
+
 Switching a module off stops it being **offered for new use**; whatever
 already uses it keeps working:
 
@@ -43,14 +47,17 @@ A **server** or **SSL** module that a server or product still uses cannot be
 switched off; the screen shows how many records use it. Move them to another
 module first.
 
-## Extensions
+## Add-ons
 
-Addons are managed on the **Extensions** page (in the settings sidebar, or
-**Configure** next to *Addons* on the Modules screen): activate or deactivate
-each one, and **Open** an active one for its own settings or page. Active
-addons that add admin pages get an **Extensions** menu in the top bar, which
-ends with **Manage extensions**. The menu is not shown while no active addon
-adds a page.
+Addons are managed on the **Add-ons** page (**Setup → Add-ons**, the settings
+sidebar, or **Configure** next to *Addons* on the Modules screen): activate or
+deactivate each one, and **Open** an active one for its own settings or page.
+
+An active addon that adds admin pages puts its links in the top-bar menu
+where they belong: KSeF and Bank payments, for example, appear under
+**Billing**. Links an addon does not place go into an **Add-ons** menu in the
+top bar, which ends with **Manage add-ons**. That menu is not shown while no
+active addon has a link for it.
 
 ## Where the settings are
 
@@ -62,7 +69,7 @@ Credentials and options stay on each type's own page:
 | Servers | **Setup → Servers**, per server ([guide](connect-a-server.md)) |
 | Registrars | **Setup → Domain Registrars** ([guide](sell-domains.md)) |
 | SSL | **Setup → SSL Modules** |
-| Addons | the **Extensions** page in the settings sidebar |
+| Addons | **Setup → Add-ons** |
 
 ## The built-in modules
 
@@ -72,7 +79,7 @@ Credentials and options stay on each type's own page:
 | Payment gateways | Stripe, PayPal, Authorize.Net, Mollie, Razorpay, Tpay, iyzico, Bank Transfer |
 | Registrars | Namecheap, ResellerClub, OpenProvider, Enom, HRD, DomainNameAPI, OVH, Manual |
 | SSL | GoGetSSL |
-| Addons | Company Lookup (PL): fills in a Polish company's details from its NIP; KSeF (e-Invoices): sends paid invoices to Poland's national e-invoicing system; Project Management: projects, tasks and time for client services; Staff Board: an internal message board for staff |
+| Addons | Company Lookup (PL): fills in a Polish company's details from its NIP; KSeF (e-Invoices): sends paid invoices to Poland's national e-invoicing system; Project Management: projects, tasks and time for client services; Staff Board: an internal message board for staff; Bank payments: matches bank transfers to invoices from e-mail notifications and CSV, MT940 and CAMT.053 statements |
 | Reports | 27 reports on the **Reports** page: income, invoices, clients, services, domains, SSL, tickets, affiliates, promotions and tax |
 
 ## Adding a module

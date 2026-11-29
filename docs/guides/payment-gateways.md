@@ -3,6 +3,8 @@ sources:
   - modules/Gateways/
   - app/Http/Controllers/GatewayWebhookController.php
   - app/Http/Controllers/Admin/PaymentNotificationController.php
+  - modules/Addons/BankPayments/
+  - app/Services/PaymentService.php
   - app/Support/AutoCharge.php
   - app/Services/AutoChargeService.php
   - app/Http/Controllers/Client/PaymentMethodController.php
@@ -130,6 +132,100 @@ the invoice's.
     - **Reject** needs a reason. The invoice goes back to the status it had
       (unpaid or overdue), and the customer gets the reason in the **Payment
       Notification Rejected** email so they can pay again.
+
+    If the invoice was settled in the meantime (by the
+    [Bank payments add-on](#bank-payments-add-on) or another member of
+    staff), **Approve** records the notification as approved but books no
+    second payment, and says so.
+
+## Bank payments add-on
+
+Instead of reading bank statements by hand, the **Bank payments** add-on
+reads incoming transfers and matches them to open invoices. It is off until
+you switch it on under **Setup → Add-ons** (**Activate**), which also creates
+its tables. It then appears as **Billing → Bank payments** for staff with
+the permission to manage invoices.
+
+!!! warning "Polish złoty and Nest Bank only, for now"
+    The add-on matches only PLN transfers, and only while your default
+    currency is PLN; invoices billed in another currency are left for you.
+    E-mail notifications can be read from **Nest Bank** only. Statement files
+    (CSV, MT940, ISO 20022 camt.053) can come from any bank.
+
+### Where the transfers come from
+
+- **Mailboxes** (needs the permission to manage settings): **Add mailbox**
+  with the IMAP host, port, encryption, username, password, folder and the
+  **Bank**. The server needs the PHP `imap` extension; **Test connection**
+  checks the login. Every five minutes the add-on reads new messages
+  (`pnlcs:bank-payments:sync`, or **Sync active mailboxes** on the add-on's
+  page). The first read goes back **Initial sync history (days)** (7 by
+  default). Messages are marked read, if **Mark processed messages as read**
+  is on, and never deleted.
+- **Statement files**: **Import CSV / MT940 / CAMT.053** on the add-on's
+  page. Choose the file and the **Bank / parser**: *Standard (auto)*
+  recognises CSV, MT940 or camt.053 from the file itself (a camt.053 file is
+  checked against the official schema first), or pick the bank that exported
+  it. Importing the same file again adds nothing; two identical transfers in
+  one file stay two. A row that matches a transfer already read from that
+  bank's e-mails marks it **Confirmed** instead of adding it twice, and
+  **Verification only** does nothing else. This matching is done per bank:
+  to confirm e-mail transfers, choose the bank, not *Standard (auto)*.
+
+### How a transfer is matched
+
+Each transfer is compared with the open invoices (unpaid, overdue, partially
+paid, payment pending, collections) and scored out of 90:
+
+| Criterion | Points |
+|---|---|
+| The invoice number appears in the transfer title | 40 |
+| The amount equals what the invoice still owes | 30 |
+| The sender's name matches the client, or is a learned payer | 20 |
+
+Invoices scoring 50 or more are proposed, up to five per transfer. The
+invoice number means the document's number (for example
+`INV-202611-000042`); the short payment reference such as `INV34` that the
+Bank Transfer gateway asks customers to write does not count.
+
+### Modes
+
+**Mode** in the add-on's settings (**Setup → Add-ons → Bank payments →
+Open**):
+
+- **Test — no booking** (the default): transfers are read and matched, and
+  nothing is booked. Use it for a few days to see what the add-on would do.
+- **Semi-automatic — booking after approval**: every match waits in the
+  **Matching queue** for an operator.
+- **Automatic — unambiguous matches only**: a transfer read from e-mail is
+  booked by itself only when it scores the full 90, is the only candidate,
+  pays exactly the invoice balance, and the bank's posting window is open
+  (shortly after each of the bank's incoming sessions, on weekdays).
+  Everything else, and every transfer imported from a statement file, waits
+  for approval.
+
+With **Send notifications for matches needing review** on (the default),
+staff get one summary e-mail per sync at **Approval notification email**
+(or your system address).
+
+### The matching queue
+
+**Approve and book** books the payment through the ordinary payment path,
+exactly as **Paid** on the invoice would, with the transfer as its
+reference, so one transfer cannot pay twice. You can change the amount for a
+partial payment or an overpayment (the rest becomes credit), but not above
+what is left of the transfer, so one transfer can be split across invoices.
+The booking is refused if the invoice balance changed since the match was
+proposed. **Reject** turns a proposal down.
+
+A transfer with no good candidate can be assigned by hand with **Assign to invoice**:
+search the open invoices, assign one, then approve it in the queue. After a
+payment you book by hand, the sender's name is remembered for that client
+(**Learned payers**, with **Forget** to remove a wrong one).
+**Remove** takes a transfer that is not a service payment out of the queue,
+with the reason recorded; **Restore** puts it back and matches it again. A
+booked transfer can be neither. `pnlcs:bank-payments:rematch` recomputes the
+candidates of transfers still waiting.
 
 ## Stored cards and automatic payment
 

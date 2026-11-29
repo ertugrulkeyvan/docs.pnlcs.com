@@ -14,6 +14,8 @@ sources:
   - app/Listeners/RenewOnPaymentListener.php
   - app/Services/PaymentService.php
   - resources/views/admin/settings/general.blade.php
+  - app/Services/InvoiceLineDescription.php
+  - app/Services/AddonService.php
 ---
 
 # The Billing Lifecycle
@@ -62,9 +64,16 @@ off, or that has a cancellation request waiting. Paying the renewal invoice
 moves the service's next due date on by one billing cycle.
 
 A renewal is paid in advance. The service's line on the renewal invoice names
-the period it pays for: from the current due date to the date the payment
-moves it to. A monthly service due on 27 November reads
-`2026/11/27 - 2026/12/27`.
+the period it pays for: from the current due date to the last day before the
+date the payment moves it to. A monthly service due on 27 November reads
+`2026/11/27 - 2026/12/26`. Whether a line shows this date range, the billing
+cycle, or both (the default) is set with **Invoice line period description**
+on the Invoices card ([Invoices](../guides/invoices.md#what-a-recurring-line-says)).
+
+An addon bought for a running service takes the service's due date: its
+first invoice charges only the days left in the period the service is already
+paid for, and it renews with the service from then on
+([Product addons](../guides/promotions-and-addons.md#how-addons-are-sold-and-billed)).
 
 Supported cycles: monthly, quarterly, semi-annually, annually, biennially,
 triennially, and a term of any length from 1 to 12 months (for example seven
@@ -114,7 +123,8 @@ Once the customer has paid, a service suspended for non-payment is
 still unpaid and the customer has no other invoice overdue past the
 suspension grace period.
 A bank-transfer notice that moves an invoice to *Payment Pending* is not a
-payment: the service stays suspended until the money is in.
+payment: the service stays suspended until the money is in, recorded by you
+or by the [Bank payments add-on](../guides/payment-gateways.md#bank-payments-add-on).
 
 While a service is suspended the customer can still open it and download what
 is theirs, but the panel login, the module buttons and the hosting tabs are
@@ -175,6 +185,8 @@ money is returned via the gateway.
 | Auto-terminate (only when switched on) | Daily, 08:00 |
 | Unsuspend on payment | Every 30 minutes |
 | Retry failed provisioning | Every 5 minutes |
+| Add-on fulfilment queue (does nothing unless switched on) | Every 5 minutes |
+| Read bank mailboxes (Bank payments add-on, while active) | Every 5 minutes |
 | Import support mailboxes | Every 5 minutes |
 
 Full list and command names: [Scheduled Commands](../reference/scheduled-commands.md).

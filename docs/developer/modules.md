@@ -5,6 +5,10 @@ sources:
   - app/Contracts/
   - app/Services/AddonManager.php
   - app/Providers/AddonServiceProvider.php
+  - app/Services/AdminMenuRegistry.php
+  - app/Enums/AdminMenuLocation.php
+  - resources/views/admin/partials/addon-menu.blade.php
+  - resources/views/admin/layouts/app.blade.php
   - app/Services/ReportManager.php
   - app/Reports/AbstractReport.php
   - app/Services/WidgetManager.php
@@ -204,9 +208,11 @@ class AcmePayServiceProvider extends ServiceProvider
 
 **Addons** (`modules/Addons/<Name>/<Name>Module.php`, implementing
 `App\Contracts\AddonModuleInterface`) need no manifest: any addon folder is
-listed on the **Extensions** page (`/admin/config/addons/modules`, in the
-settings sidebar) and on the Modules screen, where it is activated. The Staff Board and Project Management addons are working
-examples.
+listed on the **Add-ons** page (**Setup → Add-ons**,
+`/admin/config/addons/modules`), where it is activated. The Staff Board and
+Project Management addons are working examples. (Product add-ons sold next to a
+service are something else; their technical side is described in
+[Add-on executor](addon-executor.md).)
 
 **Admin menu entries.** Implement `App\Contracts\AdminMenuProvider` on the
 addon to publish links into the existing admin menus. The entry names its
@@ -233,7 +239,8 @@ class ReviewsModule implements AddonModuleInterface, AdminMenuProvider
 ```
 
 Available locations: `clients`, `orders`, `billing`, `support`, `utilities`
-and `extensions`. An entry has no icon: the navigation prints the label alone,
+and `extensions`. The `extensions` entries appear in an **Add-ons** menu in the
+top bar, which is shown only while it has entries. An entry has no icon: the navigation prints the label alone,
 so an addon that wants an icon puts it on its own page heading. Links are
 main-menu entries; `children` is supported for compatibility but new entries
 should stay flat. A missing route, a malformed
@@ -242,7 +249,7 @@ navigation. The addon's own page (`output()`) lives at
 `/admin/config/addons/modules/<name>`.
 
 `sidebar()` remains for addons that do not implement `AdminMenuProvider`; its
-entries are shown in **Extensions** as a compatibility fallback. An addon that
+entries are shown in the top bar's **Add-ons** menu as a compatibility fallback. An addon that
 implements `AdminMenuProvider` is represented only by `adminMenu()`, so a link
 cannot appear in both places.
 
@@ -302,7 +309,7 @@ failure (or an exception) the old version stays, the error is logged, the
 command exits non-zero and the upgrade is tried again on the next run. A failed
 upgrade also keeps an inactive addon off. Each addon's upgrade runs under a
 lock, so two runs at once never upgrade it twice. Until it has run, the
-Extensions screen shows the upgrade as pending.
+Add-ons screen shows the upgrade as pending.
 
 **Tests.** `tests/Feature/ModuleDiscoveryTest.php` shows how to exercise a
 module through the same discovery the application uses. Pull requests that add
@@ -330,6 +337,7 @@ A module can offer more than its interface requires:
 | `domainHostedOn(Server, string $domain): ?bool` (servers) | refuse an order, while the customer orders, for a domain that is already set up on the servers the order would go to; `null` (could not ask) lets the order through |
 | `packageChangeProblems(Service, Product): array` (servers), returning `problems` and `warnings` (lists of sentences) | refuse a move to that package on the customer's **Upgrade / Downgrade** page and through the API while `problems` is not empty, and show `warnings` there; a module that throws stops nobody |
 | `needsServerRecord(): bool` (servers), returning `false` | for a module that sells through an account kept elsewhere: it is not offered on **Setup → Servers**, and the product form asks `listPackages(null)` for its plans (an exception's message is shown as the reason when it cannot list them) |
+| `App\Contracts\ServiceAddonModuleInterface` (servers: `addonCapabilities`, `validateAddon`, `applyAddon`, `removeAddon`, `getAddonStatus`) | apply what a product add-on sells on the service's account, and take it away when the add-on is cancelled, while `ADDONS_FULFILLMENT_ENABLED` is on ([Add-on executor](addon-executor.md)) |
 | `App\Contracts\ChecksAvailabilityInBulk` (registrars: `checkAvailabilityBulk`) | ask about the searched name and its suggested endings in one call; names the registry did not answer for fall back to WHOIS |
 | `App\Contracts\ManagesChildNameservers` (registrars: `getChildNameservers`, `saveChildNameserver`, `deleteChildNameserver`) | show the glue record (child nameserver) form on the domain page |
 | `App\Contracts\ManagesDomainContacts` (registrars: `getContact`, `saveContact`) | show the WHOIS contact form on the domain page |
@@ -416,6 +424,6 @@ taken by a third-party manifest.
 | Servers | `custom`, `panelica`, `cpanel`, `plesk`, `directadmin`, `proxmox`, `hestiacp`, `aapanel`, `vultr`, `panelicalicense` |
 | Registrars | `namecheap`, `resellerclub`, `openprovider`, `enom`, `manual`, `hrd`, `ovh`, `domainnameapi` |
 | SSL | `gogetssl` |
-| Addons | Company Lookup, KSeF, Project Management, Staff Board (`modules/Addons/`) |
+| Addons | Bank Payments, Company Lookup, KSeF, Project Management, Staff Board (`modules/Addons/`) |
 | Reports | 27 reports in `modules/Reports/` |
 | Dashboard widgets | 13 widgets in `app/Widgets/` |

@@ -10,6 +10,7 @@ sources:
   - modules/Servers/Proxmox/ProxmoxModule.php
   - modules/Servers/Plesk/PleskModule.php
   - app/Services/ServerAccountSync.php
+  - app/Models/Client.php
 ---
 
 # Migrate from WHMCS
@@ -56,8 +57,9 @@ for each customer, create a **client** in PNLCS and add their existing
 next due date and price. On a Panelica, Plesk or Proxmox server, **Link to an
 existing account** lists what is already on it (the panel's accounts, the Plesk
 subscriptions, or the virtual machines); pick the customer's, and PNLCS manages
-it from then on (suspend, terminate, password). Leave it empty for a
-billing-only record. New renewal invoices then bill from PNLCS.
+it from then on (suspend, terminate, password). If the panel refuses the link,
+no service is created and the form comes back with what you typed. Leave it
+empty for a billing-only record. New renewal invoices then bill from PNLCS.
 
 For many accounts at once, **Sync accounts** in the server list (Panelica and
 Plesk) lists every account on the server and imports the ones no service bills
@@ -121,6 +123,9 @@ Import in this order:
   carry over with a new address. See the [API reference](../api/index.md),
   and [Coming from WHMCS](../api/index.md#coming-from-whmcs) for the
   differences.
+- **Finding a customer:** the client search also matches the domains of a
+  client's services and domains, so you can find whose site it is from the
+  domain alone.
 - **Passwords:** hosting account passwords live on the control panel, not in
   PNLCS — moving billing doesn't disturb live sites.
 - **Hooks:** many WHMCS hook names keep working, but the parameters are

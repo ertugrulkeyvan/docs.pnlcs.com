@@ -23,6 +23,11 @@ sources:
   - app/Support/DomainSuggestions.php
   - app/Http/Controllers/WelcomeController.php
   - resources/views/admin/config/tax.blade.php
+  - app/Support/Timezones.php
+  - app/Services/InvoiceLineDescription.php
+  - app/Services/Sms/WhatsappPhoneVerifier.php
+  - app/Console/Commands/DomainSyncCommand.php
+  - app/Listeners/BrandEmailSubject.php
 ---
 
 # General Settings, card by card
@@ -42,7 +47,7 @@ How the page saves:
   time zone PHP knows), **Send a copy of every email to** (email addresses
   separated by commas), **SMTP Port** (1 to 65535), the day counts (whole
   numbers, not negative), the late fee amount, **How many** (1 to 12), the
-  warning floor and the official rate provider list. Other fields are stored
+  three domain sync numbers, the warning floor and the official rate provider list. Other fields are stored
   as typed; a wrong value (a malformed Tag Manager ID) is ignored where it is
   used.
 - "Default" below is what a fresh install has before anyone saves the page.
@@ -70,10 +75,8 @@ How the page saves:
 |---|---|---|
 | **Default Language** | `en` | The language visitors get before they choose one. Lists the active languages; saving another one makes it the default, as **Setup → Languages** does ([Languages](../guides/languages.md)) |
 | **Default Country** | none | Preselected country for new clients; also turns on the Turkish legal forms when set to Turkey |
-| **Publish the Turkish statutory forms** | off | Publishes the distance sales contract, preliminary information form and KVKK notice; always on when the country is Turkey |
-| **Record domain searches** | on | Keeps the names visitors search on the storefront for 90 days (no IP address), under **Domains → Domain searches** |
 | **Date Format** | `d/m/Y` | PHP date format used everywhere dates are shown |
-| **Timezone** | `UTC` | The clock times are shown in, as a PHP time zone name such as `Europe/Istanbul`. Times are stored in UTC either way |
+| **Timezone** | `UTC` | The clock times are shown in. Pick it from the list, grouped by region (`Europe/Istanbul` under Europe). A stored value that is not in the list is shown first, marked "stored value". Times are stored in UTC either way |
 
 ### Terms and Privacy
 
@@ -81,12 +84,13 @@ How the page saves:
 |---|---|---|
 | **Terms of Service address** | empty | Linked from the registration form; left empty, the form names it without a link |
 | **Privacy Policy address** | empty | The same, for the privacy policy |
+| **Publish the Turkish statutory forms** | off | Publishes the distance sales contract, preliminary information form and KVKK notice; always on when the country is Turkey |
 
 ### Legal identity
 
 | Field | Default | What it does |
 |---|---|---|
-| **Registered company name** | empty | The legal party when it differs from the brand; printed on invoices and legal documents |
+| **Registered company name** | empty | The legal party when it differs from the brand; printed on invoices and legal documents. Every email subject starts with it ("Name — subject"), or with **Company Name** when it is empty; a [white-label](../guides/themes-and-branding.md#white-label) company name, when set, comes first |
 | **Tax office** | empty | Printed on invoices and legal documents |
 | **Trade registry no** | empty | Shown on the legal pages |
 | **MERSIS no** | empty | Turkish central registry number; printed on invoices |
@@ -147,8 +151,9 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 | **Invoice each renewal separately, so a customer can renew one service and let another lapse** | off | One invoice per service (with its addons), per domain, and per addon whose service is not renewing at the same time, instead of one invoice for everything falling due in the same run |
 | **Invoice numbering scheme** | `INV-{year}{month}-{num}` | Tokens `{year}` `{yy}` `{month}` `{day}` `{num}`; `{num}` is six digits (`{num:4}` pads it to four; any width from 1 to 9) and continues from the highest number already issued. The card shows the last number and a preview |
 | **Reset numbering each year** | off | `{num}` starts again from 1 each January |
+| **Invoice line period description** | Billing cycle and date range | What a recurring line (service, addon, domain renewal) says about its period: **Billing cycle only**, **Date range only**, or both. Invoices already raised are not changed |
 | **Enable Proforma scheme** | off | New invoices are proformas; a paid proforma is replaced by a VAT invoice with its own number |
-| **Proforma numbering scheme** | `PRO-{year}/{month}-{num}` | Shown when the proforma scheme is on; same tokens |
+| **Proforma numbering scheme** | `PRO-{year}/{month}-{num}` | Shown when the proforma scheme is on; same tokens. The proforma series is counted on its own; the card shows the last proforma and a preview, next to the last VAT invoice above |
 | **Hide paid proformas** | on | Paid proformas are left out of invoice lists, since their VAT invoice replaces them |
 | **Language templates** | none | Upload your own invoice design as an HTML file named `[LANGUAGE]_invoice_template_v[VERSION].html` (for example `PL_invoice_template_v1.32.html`; HTML or text, up to 2 MB). An invoice uses the template of its own language, the highest version when there are several, else the `EN` one, else the built-in design. The card lists the placeholders; `{?key}…{/key}` shows a block only when the value is set, `{!key}…{/key}` only when it is empty. Uploaded files can be downloaded and deleted from the card |
 
@@ -162,6 +167,12 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 |---|---|---|
 | **Suggested extensions, in order** | `.com .net .org .io .co .dev .app .online .site .xyz` | Extensions offered next to the name searched, when priced and enabled. The home page's domain prices show the first eight enabled ones in this order, filled up from the other enabled extensions when there are fewer |
 | **How many** | 6 | 1 to 12 |
+
+### Domain searches
+
+| Field | Default | What it does |
+|---|---|---|
+| **Record domain searches** | on | Keeps the names visitors search on the storefront, the answer and the account (no IP address), for 90 days, under **Domains → Domain searches** |
 
 ### Registrar balance watch
 
@@ -182,7 +193,9 @@ Checked at 08:00 and 20:00 ([Scheduled commands](scheduled-commands.md)).
 | **Default Nameservers** (NS1 to NS5) | empty | Nameservers for a domain registered without any of its own and without hosting ordered with it (that hosting's server nameservers come first). The HRD and OVH registrar modules also use them; without any, the registrar module's own settings apply |
 | **Free subdomain domains** | empty | One domain per line; hosting orders can then take a name under them. Empty: not offered |
 | **Names nobody may take** | built-in list | First labels refused for free subdomains, separated by commas or lines. Empty uses a built-in list of 47 (`www`, `mail`, `admin`, `api`, `billing` and others); the card shows it |
-| **Max RDAP lookups per sync run** | 100 | How many domains without a registration date the daily sync looks up in RDAP in one run. 0 turns it off |
+| **Max RDAP lookups per sync run** | 100 | How many domains without a registration date one sync run looks up in RDAP. 0 turns it off |
+| **Domains per sync run** | 100 | How many domains one run of the domain sync checks, 1 to 1,000. The sync runs every 15 minutes between 03:00 and 06:00; the rest wait for the next run, and a domain is checked at most once a day |
+| **Delay between domains (ms)** | 500 | Pause after each registrar call inside a run, 0 to 10,000 |
 
 ➡️ [Free subdomains](../guides/sell-domains.md#free-subdomains) · [Renewals and syncing](../guides/sell-domains.md#renewals-and-syncing)
 
@@ -198,6 +211,16 @@ Checked at 08:00 and 20:00 ([Scheduled commands](scheduled-commands.md)).
 | **Twilio Verify service SID** | empty | The Verify service that sends the codes |
 
 ➡️ [Client logins and permissions](../guides/client-logins-and-permissions.md#sign-in-settings)
+
+### WhatsApp Verification
+
+| Field | Default | What it does |
+|---|---|---|
+| **Let clients verify their phone number by sending a code on WhatsApp** | off | The client sends a six-digit code from their own WhatsApp to your number; PNLCS never sends a message, so no template is needed. A code lasts 15 minutes. Works only when the three fields below are filled |
+| **WhatsApp business number** | empty | Your WhatsApp Business Platform number, such as `+905321234567` |
+| **Meta app secret** | empty | Checks the signature of every notification Meta sends. Secret; kept when left empty |
+| **Webhook verify token** | empty | Any value; enter the same one in your Meta app |
+| **Webhook callback URL** | | Read only. Enter it in your Meta app and subscribe to the `messages` field of the WhatsApp Business Account |
 
 ### Mail Configuration
 

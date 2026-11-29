@@ -7,6 +7,7 @@ sources:
   - app/Http/Controllers/Admin/ProductController.php
   - resources/views/admin/config/tax.blade.php
   - app/Support/TaxNotice.php
+  - resources/views/admin/products/invoice-items.blade.php
 ---
 
 # Tax Rules
@@ -82,8 +83,9 @@ PNLCS offers the rates of the customer's group with the default first; a line
 at 0% or with no rate is untaxed. Editing a line later also offers the
 customer's tax rules, not a free percentage.
 
-The items under **Setup → Products/Services → Products/Services** (goods and
-services you bill on invoices) carry their own price, unit and tax: pick one of
+The items under **Setup → Invoice items** (goods and services you bill on
+invoices; see [the catalogue](invoices.md#the-catalogue)) carry their own
+price, unit and tax: pick one of
 your rates by name, or 0%. The list offers the rates of your company's own
 country. The rate is copied onto the item when you save it, so a later change
 to the tax rule does not change the item until you save it again.

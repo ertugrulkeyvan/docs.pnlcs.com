@@ -98,7 +98,7 @@ A service that has a customer id but no subscription id still acts on the whole 
 
 **Change package** moves the subscription to the new product's plan. A reseller moves only to another reseller plan (`reseller` → `switch-subscription`); a reseller cannot become a subscription, nor a subscription a reseller. When the new product has no plan chosen, the module sends the **new product's name** as the plan name, so name the product after the plan or choose a plan on it. Without a customer id or subscription id, it fails with "Missing server, domain ID, or plan name."
 
-**Usage** is read every hour by `pnlcs:usage-polling`, one call per active service: `disk_space` and `traffic`, converted from bytes to MB. The figures are the whole customer's (or reseller's), not one subscription's. A service with no customer id, such as a linked subscription the Plesk administrator owns, is skipped. No disk or bandwidth limit is recorded, so overage billing compares against the product's own disk and bandwidth figures.
+**Usage** is read every hour by `pnlcs:usage-polling`, one call per active service: `disk_space` and `traffic`, converted from bytes to MB. The figures are the whole customer's (or reseller's), not one subscription's. A service with no customer id, such as a linked subscription the Plesk administrator or a reseller owns, is skipped. No disk or bandwidth limit is recorded, so overage billing compares against the product's own disk and bandwidth figures.
 
 ### Existing subscriptions
 
@@ -107,7 +107,7 @@ Subscriptions that already run on the server can be billed without creating anyt
 - **One at a time**: on the client's page, **Add Service** with a Plesk product and server, leave **Create the account on the server now** unticked, and pick the subscription under **Link to an existing account**. The list shows each subscription's domain and owner.
 - **In bulk**: **Sync accounts** on the server's row in **Setup → Servers** lists every subscription and reseller on the server and imports the ones no service bills yet.
 
-Linking records the subscription id and, only when a customer owns it, the customer's id; the service's username then becomes the customer's login, and an empty domain becomes the subscription's name. Nothing changes on Plesk. A subscription another live service manages is refused. See [Plesk: existing accounts and resellers](../guides/plesk-existing-accounts.md).
+Linking records the subscription id and, only when a customer owns it, the customer's id; the service's username then becomes the customer's login, and an empty domain becomes the subscription's name. Nothing changes on Plesk. A subscription another live service manages is refused. A refused link adds no service; the form comes back with the reason. See [Plesk: existing accounts and resellers](../guides/plesk-existing-accounts.md).
 
 ### Not supported
 

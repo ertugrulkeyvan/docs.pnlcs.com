@@ -202,6 +202,7 @@ nav:
   - Developer:
       - developer/index.md
       - Writing a module: developer/modules.md
+      - Add-on fulfilment: developer/addon-executor.md
       - Hooks: developer/hooks.md
       - Themes: developer/themes.md
       - Translations: developer/translations.md

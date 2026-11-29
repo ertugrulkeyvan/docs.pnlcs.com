@@ -27,6 +27,8 @@ Servers**.
    default port to the type.
 3. Fill in the **Server Name**, **Hostname** and credentials (below). Type the
    host name only: a pasted `https://`, port or path is stripped when you save.
+   An IPv6 address works here and in the **IP Address** field; PNLCS puts it
+   in square brackets when it builds the panel's URL.
 4. Optional: the server's **IP Address**. When you give one, PNLCS checks on
    save that the hostname resolves to it and warns you if it does not resolve
    or points somewhere else; calls then go to the IP address. A private IP

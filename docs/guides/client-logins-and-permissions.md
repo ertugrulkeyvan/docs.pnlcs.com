@@ -10,6 +10,8 @@ sources:
   - app/Http/Controllers/Client/EmailVerificationController.php
   - resources/views/client/account/users.blade.php
   - resources/views/client/account/security.blade.php
+  - app/Services/Sms/WhatsappPhoneVerifier.php
+  - app/Http/Controllers/WhatsappWebhookController.php
 ---
 
 # Client Logins & Permissions
@@ -124,10 +126,21 @@ Each login has a **Security** page in the client area:
   login.
 - **Active sessions**, with a button to sign out each other session. The list
   needs the database session driver; with another driver it is not shown.
-- **Phone Verification**, when you have switched on Twilio SMS codes (see
-  below): the client confirms their phone number with a code.
+- **Phone Verification**, when you have switched on Twilio SMS codes or
+  WhatsApp verification (see below): the client confirms their phone number
+  with a code. With SMS, PNLCS sends the code and the client types it in. With
+  WhatsApp, it works the other way round: the page shows a six-digit code and
+  an **Open WhatsApp** button, the client sends the prepared message to your
+  WhatsApp number from the phone on their profile, and the page notices by
+  itself when it arrives. A code is valid for 15 minutes. A message from a
+  different number does not verify the phone; the page says so. The SMS
+  button is only shown when SMS verification is set up.
 - **Your data** (the account owner only): download a copy of everything kept
   about the account, as JSON.
+
+Changing the phone number on an account, by the client or by staff, clears
+its verified mark, so the new number has to be verified again. Writing the
+same number another way (with or without the leading zero) is not a change.
 
 A sign-in from a browser the login has not used before can be emailed to the
 login's address with the **New Device Sign-in** email template. The template
@@ -138,7 +151,7 @@ very first sign-in PNLCS records for a login sends nothing.
 ## Sign-in settings
 
 These are under **Setup → General Settings**, on the **Notifications** tab
-(Email and SMS Verification) and the **Security** tab (the other two):
+(SMS and WhatsApp Verification) and the **Security** tab (the others):
 
 - **Email Verification**: *New customers must confirm their email address* is
   on by default. They can sign in and look around either way, but an
@@ -151,6 +164,16 @@ These are under **Setup → General Settings**, on the **Notifications** tab
   register with the provider.
 - **SMS Verification**: lets clients verify their phone number with a Twilio
   SMS code. Off by default.
+- **WhatsApp Verification**: lets clients verify their phone number by
+  sending a code to your WhatsApp number. Off by default. It needs a WhatsApp
+  Business Platform number and a Meta app: fill in the **WhatsApp business
+  number**, the **Meta app secret** and a **Webhook verify token** of your
+  choice, then in the Meta app enter the **Webhook callback URL** shown on the
+  card (`/webhooks/whatsapp` on your panel) with the same verify token, and
+  subscribe to the `messages` field of the WhatsApp Business Account. PNLCS
+  never sends a WhatsApp message, so no message template is needed. It stays
+  hidden from clients until the switch is on and all three fields are filled
+  in.
 - **Customer account protection**: ask for a six-digit code sent by email
   before the client area shows a domain's transfer code, changes its lock or
   offers the domain to another account. Off by default. The code is valid for

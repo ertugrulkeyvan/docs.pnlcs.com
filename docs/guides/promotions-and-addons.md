@@ -10,6 +10,12 @@ sources:
   - app/Models/ProductAddon.php
   - app/Services/AddonService.php
   - resources/views/admin/config/addons.blade.php
+  - app/Models/ServiceAddon.php
+  - app/Http/Controllers/Admin/ServiceController.php
+  - app/Http/Controllers/Client/ServiceController.php
+  - resources/views/admin/services/show.blade.php
+  - app/Services/Addons/AddonExecutionService.php
+  - config/addons.php
   - app/Services/ConfigOptionService.php
   - resources/views/admin/config/config-options.blade.php
   - app/Models/ProductBundle.php
@@ -133,9 +139,10 @@ See [Reports](reports.md).
 ## Product addons
 
 An addon is an extra sold with a hosting package, such as a dedicated IP,
-extra backup space or a licence. It has its own price and billing cycle.
-A customer can buy it with the package or later, and cancel it on its own
-while the package keeps running.
+extra backup space or a licence. It has its own price per billing cycle and
+is billed on the cycle of the service it belongs to. A customer can buy it
+with the package or later, and cancel it on its own while the package keeps
+running.
 
 **Setup → Product Addons** (needs **manage products**). In the Setup sidebar
 it is under *Other*.
@@ -149,10 +156,13 @@ Press **Add Addon**:
 | **Applicable Products** | Which products offer it. Leave empty for all products. |
 | **Sort Order** | Position in the list. |
 | **Pricing** | A price per cycle: Monthly, Quarterly, Semi-Annually, Annually, Biennially, Triennially. Prices are in your default currency. |
+| **Technical fulfilment** | Optional, and used only when add-on fulfilment is switched on: see [Carried out by the server module](#carried-out-by-the-server-module). Leave **Operation** at *None* for an addon that is only billed. |
 | **Hidden** | Not offered to customers. Services that already have it keep it. |
 | **Apply Tax** | Whether the addon is taxed (ticked by default). |
 
 The edit form adds **Retired**: like hidden, for an addon you no longer sell.
+A hidden or retired addon cannot be added to a service, by the customer or
+by staff.
 
 !!! note "Zero is free, -1 is not offered"
     A cycle at `0` sells the addon **for free** on that cycle. Enter `-1` to
@@ -164,17 +174,75 @@ The edit form adds **Retired**: like hidden, for an addon you no longer sell.
   checkbox and its price for the chosen cycle. A chosen addon is added to
   the order invoice and starts as *Pending*. It becomes active when the
   order is accepted.
-- **Later.** On a running service's page, the customer sees **Available
-  Addons**. **Order** raises a separate invoice for the addon and takes the
-  customer to it. The addon is billed on the service's billing cycle.
-  Staff can add an addon from the service's page in the admin area. An
-  addon can't be bought for a terminated, cancelled or fraud service.
+- **Later.** On an active service's page, the customer sees **Available
+  Addons**. **Order** creates an order for the addon and its invoice at once,
+  and takes the customer to the invoice. Staff do the same from the
+  **Product Addons** card on the service's page in the admin area: pick the
+  addon and press **Order**. The customer can pay the invoice, or you can
+  accept the order by hand. The addon is *Pending* until then, and
+  *Active* once its invoice is paid or its order accepted. Addons can only
+  be added to an **active** service whose next due date is still ahead.
+- **The first invoice covers what is left of the paid period.** The addon
+  takes the service's next due date as its own. Its first invoice charges
+  the addon's price × the days from today to that date ÷ the length of the
+  cycle (a monthly cycle counts 30 days, an annual one 365).
+  A service paid two years ahead therefore buys two years of the addon. On
+  the first day of a service period the full price is charged. The line
+  says what it covers, for example *first period: 12 of 30 days*, and the
+  list of addons shows the first payment and the full price before you
+  order. From the service's due date on, the addon renews at its full price.
 - **Renewals.** An addon is renewed on its own due date, on the same
-  renewal invoice as the customer's other items. It renews only while its
-  service is not pending, terminated or cancelled, has auto-renew on, and
-  has no cancellation request waiting.
+  renewal invoice as the customer's other items. It renews only while it is
+  active and its service is not pending, terminated or cancelled, has
+  auto-renew on, and has no cancellation request waiting. Changing the
+  service's next due date by hand (on its page or through
+  `updateclientproduct`) moves the due date of every addon that has not
+  ended along with it.
 - **Cancelling.** The customer presses **Cancel** next to the addon on the
-  service page. Billing stops and the service is not touched.
+  service page. Billing stops and the service is not touched. When the
+  service itself ends, its addons end with it: *Terminated* when the service
+  was terminated or marked fraud, *Cancelled* when it was cancelled.
+
+### Managing an addon on a service
+
+The **Product Addons** card on the service's admin page lists each addon
+with its amount, cycle, next due date and status, and these buttons:
+
+| Button | Shown for | What it does |
+|---|---|---|
+| **Edit** | anything not ended | Change the price and the notes. Once the addon has a first invoice, its cycle and next due date follow the service and cannot be set apart. For an unpaid addon, a new price also rewrites its line on the open invoice; one whose invoice is partly paid or awaiting approval cannot be changed. |
+| **Suspend** | Active | Stops billing; the addon and its due date are kept. |
+| **Resume** | Suspended | Billing starts again from the kept due date. |
+| **Cancel** | Active, Pending | Stops billing for good. |
+| **Delete** | no line on a paid, cancelled or refunded invoice | Removes the addon. Its lines on unpaid invoices are removed too, and an invoice left with no lines is cancelled. An addon with a paid line cannot be deleted: cancel it. |
+
+An addon left as a *Draft* by an earlier version also shows **Accept**, which
+raises its invoice; accepting its order does the same.
+
+### Carried out by the server module
+
+By default an addon is only billed: whatever it stands for (more disk, an
+extra IP) you set up by hand. PNLCS 1.34.0 can instead ask the server module
+of the service to apply it, but this is **off**: it runs only when the
+server's environment sets `ADDONS_FULFILLMENT_ENABLED=true`, and only for a
+server module that supports addons. No server module shipped with PNLCS
+supports it yet; module authors find the contract in
+[Add-on executor](../developer/addon-executor.md).
+
+With it on, the **Technical fulfilment** fields of an addon say what to do:
+**Expected module**, an **Operation** (*Increment*, *Decrement*, *Set*,
+*Attach* or *Detach*), a **Parameter**, a **Value** and a **Unit**, extra
+**Options (JSON)** (no passwords or tokens), and **Apply automatically after
+payment**. Only an addon with that box ticked is applied, and only once: when
+its invoice is paid, the service is activated, or staff accept the order, on
+an active service. A renewal never applies it again. Cancelling an addon that
+was applied queues its removal.
+
+**Executions** on the **Product Addons** page lists every attempt, filterable
+by status and module, with a detail page and **Retry**. The service's
+**Product Addons** card shows each addon's fulfilment status, when it was
+fulfilled, and the last error. The queue is worked every five minutes
+(`pnlcs:addon-executions:process`).
 
 ## Configurable options
 

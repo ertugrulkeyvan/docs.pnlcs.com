@@ -13,6 +13,9 @@ sources:
   - modules/Ksef/routes.php
   - modules/Servers/PanelicaLicense/routes.php
   - app/Http/Controllers/Admin/ServerSyncController.php
+  - app/Http/Controllers/Admin/AddonExecutionController.php
+  - modules/Addons/BankPayments/routes.php
+  - modules/Addons/BankPayments/BankPaymentsModule.php
 ---
 
 # Staff Permissions
@@ -45,7 +48,8 @@ Roles**) shows each one as its key with spaces for the underscores
   a full administrator.
 
 Open to every member of staff, whatever the role: the dashboard, the search
-box, **My Account** and two-factor setup, the **To-Do List**, the
+box, **My Account** (with its list of remembered browsers and the account's
+own activity) and two-factor setup, the **To-Do List**, the
 **Calendar**, **WHOIS Lookup** and **API Documentation**.
 
 For the API, the client, invoice, order, service, domain and ticket calls
@@ -80,14 +84,14 @@ permission.
 | `list_invoices` | The invoice list (`/admin/invoices`) and its CSV export. API: invoice reads |
 | `view_invoices` | An invoice's page and its PDF. Invoice results in the search |
 | `create_invoices` | **Create Invoice**, and invoicing selected items in bulk (`/admin/bulk/invoice`). The dashboard shortcut. API: invoice calls starting with `add` or `create`, except `addinvoicepayment`, `addtransaction` and `addcredit` |
-| `manage_invoices` | On an invoice: mark paid, **Charge now**, release a charge held for review, cancel, refund, send, remind, and add, change or remove lines. Adding credit to a client (and the link on the client's page). **Payment Notifications** (approving or rejecting customers' transfer receipts). **Billable Items**. Bulk invoice actions. The unpaid-invoice and charge-review counts on the dashboard. API: other invoice writes and all invoice deletes, and `addinvoicepayment`, `addtransaction` and `addcredit` |
+| `manage_invoices` | On an invoice: mark paid, **Charge now**, release a charge held for review, cancel, refund, send, remind, and add, change or remove lines. Adding credit to a client (and the link on the client's page). **Payment Notifications** (approving or rejecting customers' transfer receipts). **Billable Items**. Bulk invoice actions. With the Bank payments add-on active: its **Bank payments** pages under Billing (transactions, the matching queue, approving, rejecting and assigning matches, learned payers, the log, reading the mailboxes now and importing a statement file). The unpaid-invoice and charge-review counts on the dashboard. API: other invoice writes and all invoice deletes, and `addinvoicepayment`, `addtransaction` and `addcredit` |
 
 ## Products
 
 | Permission | Opens |
 |---|---|
-| `list_products` | **Products/Services** (`/admin/products`), the package list and the Proxmox catalogue view. API: `getproducts` |
-| `manage_products` | Creating, copying, editing and deleting products, and creating, editing, hiding and deleting product groups; product custom fields; the invoice product catalogue; Proxmox options on a product; the Docker app catalogue; **Product Addons**, **Product Bundles** and configurable options; **Manage extensions** (`/admin/config/addons/modules`: switching extensions on and off and their settings). With the modules on: the **KSeF Status** pages and the **Panelica Licenses** page (connecting or disconnecting the partner account and changing the install link there also need `manage_servers`). Dashboard shortcuts to products |
+| `list_products` | **Products/Services** (`/admin/products`), **Invoice items** (`/admin/products/invoice-items`), the package list and the Proxmox catalogue view. API: `getproducts` |
+| `manage_products` | Creating, copying, editing and deleting products, and creating, editing, hiding and deleting product groups; product custom fields; the invoice item catalogue and its groups; Proxmox options on a product; the Docker app catalogue; **Product Addons** (with the add-on **Executions** list, an execution's page and its retry), **Product Bundles** and configurable options; **Add-ons** (`/admin/config/addons/modules`: switching add-ons on and off and their settings). With the modules on: the **KSeF** pages (with the imported sales and cost invoices, their preview and XML, and importing now) and the **Panelica Licenses** page (connecting or disconnecting the partner account and changing the install link there also need `manage_servers`). Dashboard shortcuts to products |
 
 ## Services
 
@@ -95,7 +99,7 @@ permission.
 |---|---|
 | `list_services` | The service list (`/admin/services`) and the SSL certificate list (`/admin/ssl-orders`). The **Services** dashboard widget. API: service reads, `getmodulequeue` |
 | `view_services` | A service's page; an SSL order's page. Service results in the search |
-| `manage_services` | Server actions on a service (create, suspend, unsuspend, terminate and the module's own buttons); VPS power, password, reinstall, snapshots and backups, and their status and graphs; addons on a service; next due date, custom fields, status and the rest of the service form; deleting a service; bulk service changes; downloading an SSL certificate (it carries the private key), importing SSL orders and acting on them; attaching a Panelica license, **Free the bound server** and **End the key for good**. API: every service call that is not a read |
+| `manage_services` | Server actions on a service (create, suspend, unsuspend, terminate and the module's own buttons); VPS power, password, reinstall, snapshots and backups, and their status and graphs; addons on a service (adding, editing, accepting, suspending, resuming, cancelling and deleting them); next due date, custom fields, status and the rest of the service form; deleting a service; bulk service changes; downloading an SSL certificate (it carries the private key), importing SSL orders and acting on them; attaching a Panelica license, **Free the bound server** and **End the key for good**. API: every service call that is not a read |
 
 ## Domains
 
@@ -137,7 +141,7 @@ permission.
 | Permission | Opens |
 |---|---|
 | `view_reports` | **Reports** (each report and its export) and **Transactions**. The **Billing** dashboard widget |
-| `manage_settings` | **General Settings** (with its test email and the invoice language templates), **Log Retention**, **Appearance** (themes, logo, favicon, colours, homepage sections, white-label, dark mode), **Custom Fields**, **Modules** (switching server, registrar and other modules on and off), **Notification Channels**, **Automation Status**, **Languages** and the translation editor, and **Import WHMCS**. Settings pages in the search. API: `SystemApiController` writes not named elsewhere |
+| `manage_settings` | **General Settings** (with its test email and the invoice language templates), **Log Retention**, **Appearance** (themes, logo, favicon, colours, homepage sections, white-label, dark mode), **Custom Fields**, **Modules** and **Server modules** (switching server, registrar and other modules on and off), the Bank payments add-on's **Mailboxes**, **Notification Channels**, **Automation Status**, **Languages** and the translation editor, and **Import WHMCS**. Settings pages in the search. API: `SystemApiController` writes not named elsewhere |
 | `view_activity_log` | **Activity Log** and **System Logs** (with the gateway, module and email logs). The **Recent Activity** dashboard widget. API: `getactivitylog`, `logactivity`, `getemails` |
 | `view_system` | **System Database** and **PHP Info**. The **System Health** and **Automation** dashboard widgets. API: `SystemApiController` reads not named elsewhere |
 | `manage_updates` | **Setup → Updates**: checking for, preparing and applying PNLCS updates, choosing the channel, deciding conflicts. Replaces the application's own code, so keep it to people you would trust with the server |

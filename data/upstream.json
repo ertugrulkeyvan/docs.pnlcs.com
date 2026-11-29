@@ -1,6 +1,6 @@
 {
-  "checked": "dc99c6b5",
-  "commit": "a02b70a2",
+  "checked": "c133aeb9",
+  "commit": "c133aeb9",
   "files": {
     "api/affiliates.md": "2026-09-24",
     "api/all-endpoints.md": "2026-09-24",
@@ -21,6 +21,7 @@
     "concepts/overview.md": "2026-09-24",
     "concepts/products-services-orders-invoices.md": "2026-07-11",
     "concepts/servers-and-modules.md": "2026-09-24",
+    "developer/addon-executor.md": "2026-11-29",
     "developer/contributing.md": "2026-11-15",
     "developer/hooks.md": "2026-10-23",
     "developer/index.md": "2026-09-24",

@@ -31,11 +31,12 @@ lang/
 └── ...
 ```
 
-`lang/en/` has 20 files: `aapanel`, `admin`, `auth`, `client`, `common`,
+`lang/en/` has 21 files: `aapanel`, `addons`, `admin`, `auth`, `client`, `common`,
 `email`, `errors`, `group`, `install`, `messages`, `pagination`,
 `panelica_license`, `panelica`, `passwords`, `pdf`, `proxmox`, `reports`,
-`sections`, `validation` and `whmcs_import`. The complete languages (and
-Spanish, Russian and Ukrainian) have all 20; most community languages have six (`admin`, `client`,
+`sections`, `validation` and `whmcs_import`. The complete languages have all
+21; Spanish, Italian, Russian and Ukrainian have every file but `addons`; most
+community languages have six (`admin`, `client`,
 `common`, `email`, `proxmox`, `whmcs_import`), and every text of a missing file
 is shown in English. Laravel's own validation messages are read first from
 the framework, so a rule without a line in `lang/<code>/validation.php` still

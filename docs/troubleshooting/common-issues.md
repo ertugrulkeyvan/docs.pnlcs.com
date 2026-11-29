@@ -9,6 +9,12 @@ sources:
   - resources/views/admin/settings/general.blade.php
   - resources/views/admin/services/show.blade.php
   - routes/console.php
+  - app/Services/DomainAvailability.php
+  - app/Services/RdapAvailability.php
+  - app/Services/WhoisLookup.php
+  - resources/views/client/domain-search.blade.php
+  - config/addons.php
+  - app/Services/Addons/AddonExecutionService.php
 ---
 
 # Common Issues
@@ -207,7 +213,10 @@ provisioning is not retried: the scheduler is not running.
 
 Bank transfers are confirmed by hand: approve the customer's payment
 notification under **Billing → Payment Notifications**
-([Bank Transfer](../guides/payment-gateways.md#bank-transfer)).
+([Bank Transfer](../guides/payment-gateways.md#bank-transfer)). If you use the
+[Bank payments](../guides/payment-gateways.md#bank-payments-add-on) add-on (PLN only), look for the
+transfer under **Billing → Bank payments**: in test mode it books nothing, and
+in semi-automatic mode a match waits for you to approve it.
 
 ### A domain stayed pending after it was paid for
 
@@ -215,6 +224,58 @@ Its registrar module could not be loaded (switched off on **Setup → Modules**,
 or not installed), so nothing was sent to the registry; you were notified.
 Switch the registrar on and register the domain from its page in the admin
 area, or set the right registrar on the domain.
+
+### A product add-on was paid for, but nothing changed on the server
+
+A product add-on is billing only unless all of these are true:
+
+1. `ADDONS_FULFILLMENT_ENABLED=true` is set in `.env`. It is off by default, and
+   while it is off nothing is carried out, whatever the add-on says under
+   **Technical fulfilment**.
+2. The add-on (**Setup → Product Addons**) has an **Operation** and
+   **Apply automatically after payment** ticked.
+3. The service is active and the add-on's invoice is paid.
+4. The service's server module can carry out add-ons. None of the built-in
+   server modules can yet. When the module cannot, the attempt is recorded as
+   *Unsupported* and nothing is done.
+
+After changing `.env`, run `php artisan optimize` so the new value is read.
+
+Each attempt is listed under **Setup → Product Addons → Executions**, with the
+module's answer, and a failed one can be retried from there. The scheduler
+processes the queue every five minutes (`pnlcs:addon-executions:process`).
+
+### The domain search shows every name as "Not checked"
+
+The search asks, in this order: the registrar set as **Auto Registrar** for the
+extension (**Setup → Domain Pricing**), then the registry over RDAP, then the
+registry's WHOIS server on port 43. A name that none of them answered for shows
+*Not checked* (*We could not check this name just now*), never *Available*; the
+API's [`domainwhois`](../api/domains.md#domainwhois) answers `503`.
+
+When every name shows it, your server usually cannot reach the outside:
+
+1. **Outbound HTTPS (port 443).** PNLCS downloads the list of RDAP servers from
+   `https://data.iana.org/rdap/dns.json` (cached for a day) and then asks the
+   registry's own RDAP server. The log says
+   `RDAP bootstrap could not be downloaded` or `RDAP availability lookup failed`.
+2. **Outbound TCP port 43**, for the extensions whose registry has no RDAP
+   (for example `.at`, `.be`, `.it`, `.se`). A firewall that lets only web
+   traffic out blocks it.
+3. **The registrar.** If the extension has an Auto Registrar, check its
+   credentials under **Setup → Domain Registrars**. A registrar call that
+   fails with an exception is logged as
+   `Registrar availability check failed; falling back to WHOIS`.
+
+Test from the server: `curl -I https://data.iana.org/rdap/dns.json` and
+`whois -h whois.nic.at example.at`. After a failed download PNLCS waits an
+hour before asking IANA again, and a registry server that did not answer is
+left alone for five minutes; run `php artisan cache:clear` once the
+connection is fixed to try again at once.
+
+A name shown as *Taken* was answered by the registrar, RDAP or a WHOIS record
+of the registration. A WHOIS answer PNLCS does not recognise is *Not checked*,
+not *Taken*.
 
 ### I forgot the admin password
 

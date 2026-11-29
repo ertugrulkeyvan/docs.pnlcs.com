@@ -10,6 +10,9 @@ sources:
   - resources/views/admin/config/admin-roles.blade.php
   - resources/views/admin/config/admins.blade.php
   - routes/admin.php
+  - app/Models/AdminTrustedDevice.php
+  - app/Models/AdminActivity.php
+  - resources/views/admin/settings/my-account.blade.php
 ---
 
 # Staff & Roles
@@ -92,6 +95,15 @@ delete your own account.
   PNLCS then shows 8 backup codes once; each works one time in place of the
   app's code, so they belong in a password manager. After five wrong codes
   the account has to wait 15 minutes before trying again.
+- On the code screen, **Trust this device** lets a browser skip the code at
+  later sign-ins for 1 to 365 days (30 by default). It is only remembered
+  after the code is accepted, and only for that one account; the password is
+  still asked for. **My Account → Trusted devices** lists the remembered
+  browsers with the address they were last used from, when, and when the
+  trust expires, and **Remove** ends it for one. Changing the password (on
+  **My Account** or on **Setup → Admin Accounts**), setting up the second
+  factor again or turning it off removes all of them. Only trust a browser
+  you alone use.
 - Review roles now and then, and delete accounts as soon as people leave.
 
 Staff actions are recorded in the **Activity Log** (**Utilities → Activity
@@ -99,6 +111,12 @@ Log**): who did what, and when. **Utilities → System Logs** has, in its
 sidebar, the **Gateway Logs**, **Module Logs** (the calls the SSL module and
 KSeF make) and **Email Logs**. All of these need the **view activity log**
 permission.
+
+Each member of staff also sees their own **Account activity** on **My
+Account**: sign-ins (and whether the code was typed or a trusted device was
+used), sign-outs, password, profile and two-factor changes, and trusted
+devices added or removed, with the IP address. It is kept for 31 days and
+shows only that account's own entries.
 
 ## API access
 
