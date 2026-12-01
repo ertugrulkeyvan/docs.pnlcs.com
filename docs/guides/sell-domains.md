@@ -181,9 +181,11 @@ next domains reuse it.
     domain. ResellerClub also refuses a registration with no nameservers.
 
 !!! warning "A paid domain is never marked registered without a registrar"
-    If a domain's registrar cannot be loaded (switched off, or no longer
-    installed), a paid order leaves the domain **pending** and you get a
+    If a domain's registrar is not installed (removed since, or the name is
+    misspelt), a paid order leaves the domain **pending** and you get a
     notification, rather than showing it active while nothing was registered.
+    Switching a registrar off does not stop this: a paid domain whose
+    extension still names a switched-off registrar is registered through it.
 
 ## 3. How customers buy
 
@@ -213,7 +215,9 @@ The domain search and the API give the same answer, asked in this order:
 1. **The registrar.** The extension's **Auto Registrar** is asked; for an
    extension on **Manual** (or with none), and for one not in the price list,
    DomainNameAPI is asked, which can answer only once its credentials are
-   filled in. A registrar that refuses or fails counts as no answer. A
+   filled in. A registrar that is switched off (**Enable registrar** unticked
+   under **Setup → Domain Registrars**) is not asked at all; the search goes
+   straight to RDAP. A registrar that refuses or fails counts as no answer. A
    registrar that can check many names in one call (DomainNameAPI) gets the
    searched name and its suggested endings together.
 2. **RDAP**, when the registrar gave no answer. The registry's RDAP server is

@@ -2,6 +2,8 @@
 sources:
   - app/Http/Controllers/Admin/ConfigController.php
   - app/Services/Module/ModuleRegistry.php
+  - app/Services/Module/ModuleSwitchboard.php
+  - resources/views/admin/config/modules.blade.php
   - resources/views/admin/config/servers.blade.php
   - resources/views/admin/config/server-groups.blade.php
   - resources/views/admin/config/server-sync.blade.php
@@ -23,8 +25,9 @@ Servers**.
 2. Choose the **Server Type**, which is the module that talks to it:
    Panelica, cPanel/WHM, Plesk, DirectAdmin, aaPanel, HestiaCP, Proxmox VE,
    Vultr, or Custom for accounts you create by hand. Only modules that are
-   installed and switched on are offered. The form adjusts its fields and
-   default port to the type.
+   installed and switched on are offered; switch them on or off under
+   **Setup → Server modules** (a module that a server or product still uses
+   cannot be switched off). The form adjusts its fields and default port to the type.
 3. Fill in the **Server Name**, **Hostname** and credentials (below). Type the
    host name only: a pasted `https://`, port or path is stripped when you save.
    An IPv6 address works here and in the **IP Address** field; PNLCS puts it

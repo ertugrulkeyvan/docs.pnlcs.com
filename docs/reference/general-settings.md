@@ -147,7 +147,7 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 | **Default Payment Method for New Clients** | Bank Transfer | Preselected on the admin **Add New Client** form. Lists the usable gateways, Bank Transfer and Manual |
 | **Default payment due (days)** | 14 | Days from the invoice date to its due date |
 | **Raise renewal invoices (days before due)** | 14 | How many days before a service, addon or domain falls due its renewal invoice is raised, 0 to 365 |
-| **Consolidated billing day** | Off: each renewal is invoiced on its own | A day of the month, 1 to 28. On that day each customer gets one invoice for everything renewing before the same day next month (plus the days above); in between, only renewals that would otherwise be invoiced late are raised |
+| **Consolidated billing day** | Off: each renewal is invoiced on its own | A day of the month, 1 to 28. On that day each customer gets one invoice for everything renewing before the same day next month (plus the days above); in between, only renewals that would otherwise be invoiced late are raised. Renewal dates are not moved to the billing day; only the invoice comes earlier |
 | **Invoice each renewal separately, so a customer can renew one service and let another lapse** | off | One invoice per service (with its addons), per domain, and per addon whose service is not renewing at the same time, instead of one invoice for everything falling due in the same run |
 | **Invoice numbering scheme** | `INV-{year}{month}-{num}` | Tokens `{year}` `{yy}` `{month}` `{day}` `{num}`; `{num}` is six digits (`{num:4}` pads it to four; any width from 1 to 9) and continues from the highest number already issued. The card shows the last number and a preview |
 | **Reset numbering each year** | off | `{num}` starts again from 1 each January |
@@ -216,7 +216,7 @@ Checked at 08:00 and 20:00 ([Scheduled commands](scheduled-commands.md)).
 
 | Field | Default | What it does |
 |---|---|---|
-| **Let clients verify their phone number by sending a code on WhatsApp** | off | The client sends a six-digit code from their own WhatsApp to your number; PNLCS never sends a message, so no template is needed. A code lasts 15 minutes. Works only when the three fields below are filled |
+| **Let clients verify their phone number by sending a code on WhatsApp** | off | The client sends a six-digit code from their own WhatsApp to your number; PNLCS never sends a message, so no template is needed. A code lasts 15 minutes. Works only when the three fields below are filled; while one is empty and the box is ticked, the card warns that clients are not offered it |
 | **WhatsApp business number** | empty | Your WhatsApp Business Platform number, such as `+905321234567` |
 | **Meta app secret** | empty | Checks the signature of every notification Meta sends. Secret; kept when left empty |
 | **Webhook verify token** | empty | Any value; enter the same one in your Meta app |

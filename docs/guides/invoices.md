@@ -102,6 +102,7 @@ The buttons at the top depend on the status:
 | **Paid** | Unpaid, Overdue, Partially Paid, Payment Pending | Records a payment (below) |
 | **Refund** | Paid, Partially Paid | Opens the refund form ([Refunds](#refunds)) |
 | **Cancel** | anything not Paid, Cancelled or Refunded | Voids the invoice |
+| **Delete proforma** | proformas (greyed out unless the proforma is unused) | Removes the proforma ([Delete an unused proforma](#delete-an-unused-proforma)) |
 | **Send** | always | Emails the invoice again |
 | **Remind** | Unpaid, Overdue, Partially Paid, Payment Pending | Sends a payment reminder now |
 | **Charge card now** | open invoices, with automatic payment on and a stored card | [Stored cards and automatic payment](payment-gateways.md#stored-cards-and-automatic-payment) |
@@ -135,6 +136,19 @@ incoming transfers to invoices and record the payment for you.
 **Cancel** voids an unpaid invoice. Anything paid on it, and any credit
 balance that was applied to it, goes back to the customer's credit balance. A
 paid invoice cannot be cancelled; refund it.
+
+### Delete an unused proforma
+
+On a [proforma](#proformas-and-vat-invoices), **Delete proforma** removes the
+document for good, where **Cancel** keeps it. It works
+only on a proforma that is a draft, unpaid, overdue or cancelled, and has
+nothing attached to it: no credit applied, no payment or transaction, no card
+charge attempt, no payment notification, no VAT invoice issued from it, no
+KSeF submission and no billable item. Otherwise the button is greyed out.
+
+Orders that pointed at the proforma are kept and detached from it; the
+confirmation names them, and they need a new invoice. The deletion is written
+to the activity log. The button needs the permission to manage invoices.
 
 ## Refunds
 
@@ -298,7 +312,8 @@ client area, and it comes with the invoice email. It shows:
 - the customer's details as they were when the invoice was issued: changing
   the customer's address later does not change old invoices;
 - the payment method: the one on the invoice, or else the customer's
-  default;
+  default, under the gateway's **Display name** when you set one
+  ([Payment Gateways](payment-gateways.md#what-each-gateway-asks-for));
 - each line with its tax rate, the tax per rate, any credit applied and the
   total. The **Unit** column is printed only when a line has a unit. In a
   line PNLCS wrote, the part after the first `—` (the domain and the period) is printed on a second, smaller line;

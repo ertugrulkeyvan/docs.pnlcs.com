@@ -7,6 +7,11 @@ sources:
   - app/Services/ReportManager.php
   - app/Services/AdminMenuRegistry.php
   - resources/views/admin/config/modules.blade.php
+  - resources/views/admin/config/ssl-modules.blade.php
+  - resources/views/admin/config/addon-modules.blade.php
+  - resources/views/admin/config/gateways.blade.php
+  - resources/views/admin/config/registrars.blade.php
+  - app/Http/Controllers/Admin/ConfigController.php
   - resources/views/admin/layouts/app.blade.php
   - modules/
 ---
@@ -18,40 +23,37 @@ hosting accounts, payment gateways take money, registrars register domains, SSL
 modules order certificates, addons add features, and report modules add
 reports. They live in the `modules/` folder.
 
-## The Modules screen
+## Switching modules on and off
 
-**Setup → Modules** lists every installed server, payment gateway, registrar,
-SSL and addon module, grouped by type, each with:
+Each module type is switched on and off on its own page, under **Setup**:
 
-- **Source**: *Built-in* (ships with PNLCS) or *Third-party* (added by you).
-- **In use**: for server and SSL modules, how many servers and products use
-  it.
-- **Switch on / Switch off**.
-- **Configure**: opens the module type's own settings page.
-
-**Setup → Server modules** is the same screen with only the server modules on
-it.
+| Type | Where | Switched off means |
+|---|---|---|
+| Server | **Setup → Server modules**: **Switch on** / **Switch off** on each module's card | No longer offered when adding a server or a product |
+| Payment gateway | **Setup → Payment Gateways**: **Enable this gateway** | No longer offered at checkout |
+| Registrar | **Setup → Domain Registrars**: **Enable registrar** | No longer used by the domain search |
+| SSL | **Setup → SSL Modules**: **Switch on** / **Switch off** on each module's card | No longer offered for new certificate products |
+| Addon | **Setup → Add-ons**: **Activate** / **Deactivate** | Deactivated |
 
 Switching a module off stops it being **offered for new use**; whatever
-already uses it keeps working:
+already uses it keeps working.
 
-| Type | Switched off means |
-|---|---|
-| Payment gateway | No longer offered at checkout |
-| Registrar | No longer used by the domain search |
-| Server | No longer offered when adding a server or a product |
-| SSL | No longer offered for new certificate products |
-| Addon | Deactivated |
+**Setup → Server modules** shows each server module with:
+
+- **Source**: *Built-in* (ships with PNLCS) or *Third-party* (added by you).
+- **In use**: how many servers and products use it.
+- **Switch on / Switch off**.
+- **Configure**: opens **Setup → Servers**.
 
 A **server** or **SSL** module that a server or product still uses cannot be
-switched off; the screen shows how many records use it. Move them to another
-module first.
+switched off: its **Switch off** button is greyed out and says how many
+records use it. Move them to another module first.
 
 ## Add-ons
 
-Addons are managed on the **Add-ons** page (**Setup → Add-ons**, the settings
-sidebar, or **Configure** next to *Addons* on the Modules screen): activate or
-deactivate each one, and **Open** an active one for its own settings or page.
+Addons are managed on the **Add-ons** page (**Setup → Add-ons** or the
+settings sidebar): activate or deactivate each one, and **Open** an active one
+for its own settings or page.
 
 An active addon that adds admin pages puts its links in the top-bar menu
 where they belong: KSeF and Bank payments, for example, appear under
@@ -85,7 +87,8 @@ Credentials and options stay on each type's own page:
 ## Adding a module
 
 Drop the module's folder into `modules/` with its `pnlcs.json` manifest; it
-appears on this screen, marked *Third-party*, on the next page load. Nothing
+appears on its type's page on the next page load. A server module is marked
+*Third-party* on **Setup → Server modules**. Nothing
 in PNLCS itself is edited, so updates leave it in place.
 
 To write one: [Writing a module](../developer/modules.md).

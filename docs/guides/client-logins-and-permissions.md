@@ -12,6 +12,7 @@ sources:
   - resources/views/client/account/security.blade.php
   - app/Services/Sms/WhatsappPhoneVerifier.php
   - app/Http/Controllers/WhatsappWebhookController.php
+  - resources/views/admin/settings/general.blade.php
 ---
 
 # Client Logins & Permissions
@@ -173,7 +174,9 @@ These are under **Setup → General Settings**, on the **Notifications** tab
   subscribe to the `messages` field of the WhatsApp Business Account. PNLCS
   never sends a WhatsApp message, so no message template is needed. It stays
   hidden from clients until the switch is on and all three fields are filled
-  in.
+  in. While the switch is on and one of them is empty, the card says so:
+  *Switched on, but clients are not offered it until the business number,
+  the app secret and the verify token are all filled in.*
 - **Customer account protection**: ask for a six-digit code sent by email
   before the client area shows a domain's transfer code, changes its lock or
   offers the domain to another account. Off by default. The code is valid for

@@ -145,8 +145,9 @@ page then shows only that a value is set, and a blank save keeps it),
 **5. Start from a working module.** The simplest complete examples are
 `modules/Servers/Custom` (a server module where every action succeeds) and
 `modules/Gateways/BankTransfer` (an offline gateway). Copy one, rename the
-folder, namespace and class, write the manifest, and open **Setup → Modules**
-— your module appears there marked **Third-party**.
+folder, namespace and class, write the manifest, and open its type's page: a
+server module appears on **Setup → Server modules** marked **Third-party**, a
+gateway on **Setup → Payment Gateways**.
 
 **Gateway callbacks.** A gateway without a route of its own receives its
 provider's payment confirmations at `/gateway/<name>/callback` (GET or POST, no
@@ -337,7 +338,7 @@ A module can offer more than its interface requires:
 | `domainHostedOn(Server, string $domain): ?bool` (servers) | refuse an order, while the customer orders, for a domain that is already set up on the servers the order would go to; `null` (could not ask) lets the order through |
 | `packageChangeProblems(Service, Product): array` (servers), returning `problems` and `warnings` (lists of sentences) | refuse a move to that package on the customer's **Upgrade / Downgrade** page and through the API while `problems` is not empty, and show `warnings` there; a module that throws stops nobody |
 | `needsServerRecord(): bool` (servers), returning `false` | for a module that sells through an account kept elsewhere: it is not offered on **Setup → Servers**, and the product form asks `listPackages(null)` for its plans (an exception's message is shown as the reason when it cannot list them) |
-| `App\Contracts\ServiceAddonModuleInterface` (servers: `addonCapabilities`, `validateAddon`, `applyAddon`, `removeAddon`, `getAddonStatus`) | apply what a product add-on sells on the service's account, and take it away when the add-on is cancelled, while `ADDONS_FULFILLMENT_ENABLED` is on ([Add-on executor](addon-executor.md)) |
+| `App\Contracts\ServiceAddonModuleInterface` (servers: `addonCapabilities`, `validateAddon`, `applyAddon`, `removeAddon`, `getAddonStatus`) | apply what a product add-on sells on the service's account, and take it away when the add-on is cancelled, while `ADDONS_FULFILLMENT_ENABLED` is on. The Panelica module implements it for a dedicated IPv4 address ([Add-on executor](addon-executor.md)) |
 | `App\Contracts\ChecksAvailabilityInBulk` (registrars: `checkAvailabilityBulk`) | ask about the searched name and its suggested endings in one call; names the registry did not answer for fall back to WHOIS |
 | `App\Contracts\ManagesChildNameservers` (registrars: `getChildNameservers`, `saveChildNameserver`, `deleteChildNameserver`) | show the glue record (child nameserver) form on the domain page |
 | `App\Contracts\ManagesDomainContacts` (registrars: `getContact`, `saveContact`) | show the WHOIS contact form on the domain page |

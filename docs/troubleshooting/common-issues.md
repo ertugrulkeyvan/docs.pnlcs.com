@@ -15,6 +15,7 @@ sources:
   - resources/views/client/domain-search.blade.php
   - config/addons.php
   - app/Services/Addons/AddonExecutionService.php
+  - app/Services/OrderService.php
 ---
 
 # Common Issues
@@ -220,10 +221,10 @@ in semi-automatic mode a match waits for you to approve it.
 
 ### A domain stayed pending after it was paid for
 
-Its registrar module could not be loaded (switched off on **Setup → Modules**,
-or not installed), so nothing was sent to the registry; you were notified.
-Switch the registrar on and register the domain from its page in the admin
-area, or set the right registrar on the domain.
+The registrar named on the domain is not installed (removed since, or the
+name is misspelt), so nothing was sent to the registry; you were notified.
+Install the registrar module and register the domain from its page in the
+admin area, or set the right registrar on the domain.
 
 ### A product add-on was paid for, but nothing changed on the server
 
@@ -235,9 +236,14 @@ A product add-on is billing only unless all of these are true:
 2. The add-on (**Setup → Product Addons**) has an **Operation** and
    **Apply automatically after payment** ticked.
 3. The service is active and the add-on's invoice is paid.
-4. The service's server module can carry out add-ons. None of the built-in
-   server modules can yet. When the module cannot, the attempt is recorded as
-   *Unsupported* and nothing is done.
+4. The service's server module can carry out add-ons. Of the built-in
+   modules only Panelica can, and only one add-on: a dedicated IPv4 address
+   (**Expected module** `panelica`, **Operation** *Increment*, **Parameter**
+   `dedicated_ipv4`, **Value** `1`). When the module cannot, the attempt is
+   recorded as *Unsupported* and nothing is done.
+5. The add-on's **Expected module**, if filled in, is the module the service
+   runs on. An add-on set up for another module is recorded as *Unsupported*
+   (`The add-on is set up for the … module, but this service runs on …`).
 
 After changing `.env`, run `php artisan optimize` so the new value is read.
 
@@ -248,7 +254,7 @@ processes the queue every five minutes (`pnlcs:addon-executions:process`).
 ### The domain search shows every name as "Not checked"
 
 The search asks, in this order: the registrar set as **Auto Registrar** for the
-extension (**Setup → Domain Pricing**), then the registry over RDAP, then the
+extension (**Setup → Domain Pricing**), if that registrar is switched on, then the registry over RDAP, then the
 registry's WHOIS server on port 43. A name that none of them answered for shows
 *Not checked* (*We could not check this name just now*), never *Available*; the
 API's [`domainwhois`](../api/domains.md#domainwhois) answers `503`.

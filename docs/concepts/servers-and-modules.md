@@ -11,6 +11,7 @@ sources:
   - modules/Servers/
   - resources/views/admin/config/servers.blade.php
   - resources/views/admin/config/modules.blade.php
+  - app/Services/Module/ModuleSwitchboard.php
 ---
 
 # Servers & Modules
@@ -60,12 +61,13 @@ server of that type: from the product's group if it has one, otherwise the
 first active server with that module that has not reached its **Max
 Accounts**. The service then stays on that server.
 
-**Setup → Modules** lists every installed module (servers, payment gateways,
-registrars, SSL modules and addons), whether it is *Built-in* or
-*Third-party*, how much uses it, and a **Switch off** button: a module that is
-switched off is no longer offered for new servers or products, and what
-already uses it keeps working. **Setup → Server modules** shows the same
-list with only the server modules. See [Modules](../guides/modules.md).
+**Setup → Server modules** lists every installed server module, whether it is
+*Built-in* or *Third-party*, how many servers and products use it, and a
+**Switch off** button: a module that is switched off is no longer offered for
+new servers or products, and what already uses it keeps working. A module in
+use cannot be switched off. Payment gateways, registrars, SSL modules and
+addons are switched on and off on their own pages. See
+[Modules](../guides/modules.md).
 
 A third-party module is a folder under `modules/` with a `pnlcs.json`
 manifest; PNLCS finds it by itself, and a built-in module of the same name
@@ -135,7 +137,7 @@ You can see what is waiting and retry; see
 
 ## Panelica extras
 
-Two features work with Panelica servers only, because they use parts of its
+Three features work with Panelica servers only, because they use parts of its
 API the other panels do not offer:
 
 - **Live Servers**, on the admin dashboard, signs you in to any of your
@@ -144,6 +146,11 @@ API the other panels do not offer:
 - **Set Up on My Hosting**, on a domain's page in the client area, adds the
   domain to the customer's Panelica hosting account and points its nameservers
   there. See [Sell Domains](../guides/sell-domains.md#set-up-on-my-hosting).
+- **Dedicated IPv4 add-on**: a product add-on that, once paid, adds a free
+  IPv4 address from the server to the customer's account, and takes it back
+  when the add-on is cancelled. It needs add-on fulfilment switched on
+  (`ADDONS_FULFILLMENT_ENABLED`). See
+  [Panelica → Dedicated IPv4 add-on](../modules/panelica.md#dedicated-ipv4-add-on).
 
 ## Adding a server
 

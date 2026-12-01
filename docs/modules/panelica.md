@@ -14,6 +14,10 @@ sources:
   - resources/views/admin/products/edit.blade.php
   - lang/en/panelica.php
   - app/Services/ServerAccountSync.php
+  - app/Services/Addons/AddonExecutionService.php
+  - app/Services/AddonService.php
+  - config/addons.php
+  - resources/views/admin/config/addons.blade.php
   - app/Http/Controllers/Admin/ServerSyncController.php
   - resources/views/admin/config/server-sync.blade.php
 ---
@@ -181,6 +185,8 @@ the service to it (below).
 - **Live Servers**: staff sign in to the panel as the owner of the API key. See [Live Servers](../guides/live-servers.md).
 - **Link to an existing account**: see [Migrating existing accounts](#migrating-existing-accounts).
 - **Set up on my hosting**: see below.
+- **Dedicated IPv4 add-on**: assigns one extra IPv4 address to the account when a product add-on is paid. See
+  [Dedicated IPv4 add-on](#dedicated-ipv4-add-on).
 
 ### Sign-in links
 
@@ -195,6 +201,60 @@ A customer with an active Panelica service can put a domain they hold in PNLCS o
 page (see [Sell Domains](../guides/sell-domains.md#set-up-on-my-hosting)). The domain is added to the account with the
 PHP version and web server of the account's first domain; a domain already on the account counts as done. The
 domain's nameservers are then set to the server's **Nameservers**.
+
+## Dedicated IPv4 add-on
+
+The module can carry out one kind of [product addon](../guides/promotions-and-addons.md#carried-out-by-the-server-module)
+by itself: one extra, dedicated IPv4 address on the customer's panel account. Nothing else is applied by the module.
+
+**What you set up:**
+
+1. Add the IPv4 addresses you want to sell to the Panelica panel. PNLCS never creates or deletes an address; it only
+   assigns free ones.
+2. Turn add-on fulfilment on: the PNLCS server's environment needs `ADDONS_FULFILLMENT_ENABLED=true`. Without it the
+   addon is only billed.
+3. On **Setup → Product Addons**, add an addon for your Panelica products and fill in **Technical fulfilment**:
+
+    | Field | Value |
+    |---|---|
+    | **Expected module** | `panelica` (or empty) |
+    | **Operation** | *Increment* |
+    | **Parameter** | `dedicated_ipv4` |
+    | **Value** | `1` |
+    | **Unit** | empty (it is not read) |
+    | **Apply automatically after payment** | ticked |
+
+   Any other operation, parameter or value ends the attempt as *Unsupported* or *Failed* without calling the panel.
+   With **Expected module** set to `panelica`, the addon is not run on a service of another module. One addon is one
+   address; a customer who needs two buys it twice.
+
+**What happens when it is paid.** When the addon's invoice is paid (or its order accepted) on an active service, an
+attempt is queued and run by the queue worker, or else by the scheduled run every five minutes. The service must be linked to a panel account (a stored panel user
+id). The module:
+
+1. Reads the account's current addresses from the panel.
+2. Takes the first address from the panel's list of available addresses (`GET /v1/ip-addresses/available`) that is
+   IPv4, not the server's primary address, not assigned to any account, and not already held by another addon on
+   that server in PNLCS. The chosen address is saved on the service before the panel is asked, so a retry uses the
+   same address instead of taking a second one.
+3. Adds it to the account (`PATCH /v1/accounts/{id}` with the account's addresses plus the new one), then reads the
+   account again and succeeds only when the panel shows the address on it. The execution's message names the
+   address: "Dedicated IPv4 address 203.0.113.10 added."
+
+Only one IPv4 change runs per server at a time. If the panel has no free IPv4 address ("No dedicated IPv4 address is
+available on the panel."), cannot be reached, or does not confirm the change, the attempt is retried, up to five
+attempts in all with growing waits (about 5, 10, 20 and 40 minutes), and then shows as *Failed*. Add an address to the
+panel and press **Retry** on the execution. An address chosen by an attempt that then failed stays held for that
+addon until the addon is retried or cancelled.
+
+**When the addon is cancelled.** Cancelling an addon whose address was assigned queues its removal. The module
+removes only the address it recorded for that addon from the account; the address stays on the panel, unassigned,
+and is not deleted. It stops for **Manual review** instead when no address is recorded for the addon, when the
+address is the account's primary address, when the panel shows it on another account, or when another addon in PNLCS
+still holds it. An address already gone from the account counts as removed. Nothing is removed when the service is
+already terminated or cancelled; terminating the service deletes the whole panel account.
+
+Suspending the addon or the service leaves the address on the account.
 
 ## The customer's tools
 

@@ -11,6 +11,7 @@ sources:
   - app/Support/formatting.php
   - resources/views/admin/settings/general.blade.php
   - routes/web.php
+  - resources/views/admin/config/gateways.blade.php
 ---
 
 # Payment Gateways
@@ -41,6 +42,12 @@ gateway, fill in its keys, save and enable it.
 A gateway is offered at checkout only once every required field has a value
 and it is enabled. An enabled gateway that is missing one says **Not offered**
 on its card, and the card names the fields to fill in.
+
+Every gateway card also has a **Display name**: what the customer sees at
+checkout, on invoices and their PDF and in the order confirmation e-mail, and
+what the admin area shows for the gateway. Leave it empty to use the translated name, which the field shows
+as its placeholder. The name you enter is used for every language, and is cut
+to 60 characters.
 
 An order of free products only, with nothing to pay, does not ask for a
 payment method: checkout says "This order is free: there is nothing to pay."
@@ -120,7 +127,7 @@ the invoice's.
    checkout.
 2. The customer is asked to write the invoice's **payment reference** on the
    transfer: a short code such as `INV34` (the prefix and the invoice's
-   number). Change the prefix under **Setup → General Settings → Invoicing →
+   ID). Change the prefix under **Setup → General Settings → Invoicing →
    Billing currency → Payment reference prefix** (default `INV`, up to 8 characters).
 3. After paying, a customer can send a **payment notification** from the
    invoice, with a receipt if they like. The invoice shows **Payment Pending**
@@ -156,7 +163,8 @@ the permission to manage invoices.
 
 - **Mailboxes** (needs the permission to manage settings): **Add mailbox**
   with the IMAP host, port, encryption, username, password, folder and the
-  **Bank**. The server needs the PHP `imap` extension; **Test connection**
+  **Bank**. The host is a host name such as `imap.example.com` or an IPv4
+  address, with no `imap://` or port in it. The server needs the PHP `imap` extension; **Test connection**
   checks the login. Every five minutes the add-on reads new messages
   (`pnlcs:bank-payments:sync`, or **Sync active mailboxes** on the add-on's
   page). The first read goes back **Initial sync history (days)** (7 by
@@ -167,10 +175,12 @@ the permission to manage invoices.
   recognises CSV, MT940 or camt.053 from the file itself (a camt.053 file is
   checked against the official schema first), or pick the bank that exported
   it. Importing the same file again adds nothing; two identical transfers in
-  one file stay two. A row that matches a transfer already read from that
+  one file stay two. A row that matches a transfer already read from the
   bank's e-mails marks it **Confirmed** instead of adding it twice, and
-  **Verification only** does nothing else. This matching is done per bank:
-  to confirm e-mail transfers, choose the bank, not *Standard (auto)*.
+  **Verification only** does nothing else (it needs an active mailbox). A
+  *Standard (auto)* file is checked against the transfers of every bank; a
+  named bank is checked against its own transfers and those an earlier
+  *Standard (auto)* import stored.
 
 ### How a transfer is matched
 
@@ -179,14 +189,14 @@ paid, payment pending, collections) and scored out of 90:
 
 | Criterion | Points |
 |---|---|
-| The invoice number appears in the transfer title | 40 |
+| The invoice number or the payment reference appears in the transfer title | 40 |
 | The amount equals what the invoice still owes | 30 |
 | The sender's name matches the client, or is a learned payer | 20 |
 
-Invoices scoring 50 or more are proposed, up to five per transfer. The
-invoice number means the document's number (for example
-`INV-202611-000042`); the short payment reference such as `INV34` that the
-Bank Transfer gateway asks customers to write does not count.
+Invoices scoring 50 or more are proposed, up to five per transfer. Either the
+document's number (for example `INV-202611-000042`) or the short payment
+reference the Bank Transfer gateway asks customers to write (for example
+`INV34`) counts, written as one word.
 
 ### Modes
 
@@ -204,6 +214,9 @@ Open**):
   Everything else, and every transfer imported from a statement file, waits
   for approval.
 
+The add-on's page and its card under **Setup → Add-ons** show the mode it
+runs in. The notice that nothing is booked appears only in test mode.
+
 With **Send notifications for matches needing review** on (the default),
 staff get one summary e-mail per sync at **Approval notification email**
 (or your system address).
@@ -216,7 +229,8 @@ reference, so one transfer cannot pay twice. You can change the amount for a
 partial payment or an overpayment (the rest becomes credit), but not above
 what is left of the transfer, so one transfer can be split across invoices.
 The booking is refused if the invoice balance changed since the match was
-proposed. **Reject** turns a proposal down.
+proposed. **Reject** turns one proposed invoice down; the transfer stays in
+the queue with the candidates left, or with none, to be assigned by hand.
 
 A transfer with no good candidate can be assigned by hand with **Assign to invoice**:
 search the open invoices, assign one, then approve it in the queue. After a

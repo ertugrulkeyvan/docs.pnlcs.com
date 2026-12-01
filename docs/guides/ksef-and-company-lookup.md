@@ -118,15 +118,10 @@ current month; 20 rows to a page.
 
 **Sent invoices** lists the invoices PNLCS handed to KSeF in the chosen month
 by the date they were sent, newest first: invoice, client, amount, status,
-KSeF number and when it was sent. A failed submission shows KSeF's error
-message under its row.
-
-!!! warning "Submissions that never got through are not listed"
-    The month filter reads the date an invoice was sent. A submission that is
-    still **Pending**, or that failed with **Error** on its first attempt,
-    has no such date, so in this release it does not appear on any month and
-    its **Resend** button cannot be reached. Look for failed submissions in
-    **Utilities → System Logs → Module Logs** (below).
+KSeF number and when it was sent. A submission that has no sent date yet,
+because it is still **Pending** or failed with **Error** on its first
+attempt, is listed in the month it was queued, with its **Resend** button. A failed submission shows KSeF's error message under its
+row.
 
 | Status | Meaning |
 |---|---|
@@ -144,8 +139,7 @@ number or the error.
 
 - There is **no automatic retry**. An invoice in **Error** (or stuck in
   **Pending**) stays there until you press **Resend** on its row, which queues
-  it again. Fix the cause first: the error text says what KSeF refused. (See
-  the warning above about rows that have no sent date.)
+  it again. Fix the cause first: the error text says what KSeF refused.
 - **Mark corrected** on a sent or accepted invoice only changes its status
   here. It does not send anything to KSeF. Issue the correction invoice
   yourself; once paid it is sent to KSeF like any other invoice, as a normal

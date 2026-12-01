@@ -21,6 +21,8 @@ sources:
   - app/Models/ServiceAddonExecutionAttempt.php
   - config/addons.php
   - modules/Servers/AddonTest/AddonTestModule.php
+  - modules/Servers/Panelica/PanelicaModule.php
+  - lang/en/addons.php
   - resources/views/admin/config/addons.blade.php
   - resources/views/admin/config/addon-executions.blade.php
   - resources/views/admin/config/addon-execution.blade.php
@@ -37,11 +39,12 @@ when the add-on is cancelled. It is separate from `AddonManager` and
 `modules/Addons`, which manage panel extensions such as BankPayments or KSeF.
 
 The executor is wired into the add-on lifecycle (payment, service activation,
-cancellation) and has its own admin screen. No built-in server module
-implements the add-on contract yet: until a module does, an add-on with a
-technical configuration ends as **Unsupported** and stays a billing-only
-add-on. The only module that implements it is the test module, which is never
-registered in production.
+cancellation) and has its own admin screen. One built-in server module
+implements the add-on contract: **Panelica**, for one add-on, a dedicated IPv4
+address (see [Panelica dedicated IPv4](#panelica-dedicated-ipv4)). On a
+service run by any other module, an add-on with a technical configuration ends
+as **Unsupported** and stays a billing-only add-on. The test module also
+implements the contract, but it is never registered in production.
 
 ## Feature flags
 
@@ -55,12 +58,17 @@ registered in production.
 ],
 ```
 
-Both switches default to **off**. With `enabled` off nothing is queued or run:
-the listeners return at once, `enqueue*()` returns `null`, `execute()` and
-`retry()` return `false`, and the scheduled command only prints that
-fulfilment is disabled. Product add-on sales, invoices, renewals and billing
-statuses work the same either way. Rows that were pending or waiting for a
-retry are left as they are and resume when the switch is turned back on.
+Both switches default to **off**. With `enabled` off nothing is applied or
+run: the listeners return at once, `enqueueApply()` and `enqueueAutomatic()`
+return `null`, `execute()` and `retry()` return `false`, no job is dispatched,
+and the scheduled command only prints that fulfilment is disabled. Product
+add-on sales, invoices, renewals and billing statuses work the same either
+way. Rows that were pending or waiting for a retry are left as they are and
+resume when the switch is turned back on.
+
+Cancelling an add-on that was already applied still records a pending
+`remove` while the switch is off, so the clean-up is not lost; it runs once
+the switch is on again.
 
 The test module is registered only when `APP_ENV` is `local` or `testing`
 **and** `ADDONS_TEST_MODULE_ENABLED=true`. It has no `pnlcs.json`, and every
@@ -73,7 +81,7 @@ fulfilment** section:
 
 | Field | Stored as | Meaning |
 |---|---|---|
-| Expected module | `fulfillment_module` | The module the add-on is meant for, for example `panelica`. Recorded in the snapshot and on each execution; the executor does not compare it with the service's module |
+| Expected module | `fulfillment_module` | The module the add-on is meant for, for example `panelica`. On a service run by another module the execution ends as **Unsupported** (see [What the executor checks first](#what-the-executor-checks-first)). Empty runs the add-on on whatever module runs the service |
 | Operation | `operation` | `increment`, `decrement`, `set`, `attach` or `detach`. **None** makes the add-on billing-only and clears the other fields |
 | Parameter | `parameter` | What the module changes, for example `storage_quota`. Required with an operation |
 | Value | `value` | Required and numeric for `increment`, `decrement` and `set` |
@@ -105,7 +113,8 @@ The page header also has an **Executions** button (see
 `draftForService()` (an add-on added to a running service) copy the snapshot
 when the add-on instance is created. Later edits to the product add-on do not
 change instances already sold, and instances created before the executor
-existed are not backfilled.
+existed are not backfilled. A configuration that contains a secret key is not
+copied: the instance gets no snapshot and a warning is logged.
 
 The existing `status` remains the billing status. It is never used as proof
 that the technical operation succeeded. After a completed removal,
@@ -142,7 +151,9 @@ only when every one of these holds:
 - its service is Active,
 - the invoice passed in is Paid.
 
-It is called from three places:
+It is called from three places. In each, an error while queueing is logged as
+a warning and does not stop the payment, the activation or the order
+acceptance:
 
 - `FulfillAddonsOnPaymentListener`, on `InvoicePaid`, for every `Addon` line
   of the paid invoice. It runs after the order and renewal listeners.
@@ -159,10 +170,24 @@ extend the billing period without calling `applyAddon()` again.
 module.
 
 `AddonService::cancel()` cancels billing first, whatever happens next. Then,
-if an `apply` had completed and the service is not Terminated, Cancelled or
-Fraud, it queues one idempotent `remove`. A failure to queue is logged as a
-warning and does not undo the cancellation. A service that has ended is not
-cleaned up add-on by add-on.
+if the service is not Terminated, Cancelled or Fraud, it queues one idempotent
+`remove` when the latest `apply` has completed, or has failed or is waiting
+for a retry after at least one attempt (the module may have changed something
+before it failed). A failure to queue is logged as a warning and does not undo
+the cancellation. A service that has ended is not cleaned up add-on by add-on.
+
+An add-on cancelled while its `apply` is still running is not missed: when the
+`apply` completes, the executor sees the add-on is cancelled, terminated or
+fraud and queues the `remove` itself. If the worker died, the stale-processing
+reclaim (see [Claims, leases and stale processing](#claims-leases-and-stale-processing))
+does the same.
+
+`AddonService::delete()` refuses to delete an add-on whose `apply` is
+processing, waiting for a retry, failed, completed or needs manual review,
+until its `fulfillment_status` is `cancelled` (cancel it and let the removal
+finish first). Staff see *Cancel and complete technical removal before
+deleting this fulfilled add-on.* The add-on row is the only link the executor
+has for a later `removeAddon()`.
 
 There is no button that applies an add-on whose `auto_fulfill` is off; that
 takes code (`enqueueApply()`).
@@ -227,12 +252,17 @@ Before it calls the module, the executor checks, in order:
    **Failed**). For `remove`: a Terminated or Fraud service ends the execution
    as **Cancelled**.
 3. The service's module implements the contract (otherwise **Unsupported**).
-4. The snapshot holds no secret keys.
-5. The operation is one of `addonCapabilities()['operations']` and the
+4. When the snapshot names a module (**Expected module**), it is the
+   service's module: the server's type, or the product's server module when
+   the service has no server. Otherwise **Unsupported**, with *The add-on is
+   set up for the … module, but this service runs on …*. An empty Expected
+   module skips this check.
+5. The snapshot holds no secret keys.
+6. The operation is one of `addonCapabilities()['operations']` and the
    parameter a key of `['parameters']` (otherwise **Unsupported**); the unit
    matches the parameter's `unit`, and for numeric operations the value is a
    number within `min` and `max` (otherwise **Failed**).
-6. `validateAddon()` succeeds (otherwise **Failed**, without a retry).
+7. `validateAddon()` succeeds (otherwise **Failed**, without a retry).
 
 ### What a result means
 
@@ -375,6 +405,41 @@ It never calls a remote server. Outside its guard it throws
 `AddonModuleUnavailableException`, which the executor records as
 `unsupported` rather than retrying.
 
+## Panelica dedicated IPv4
+
+The Panelica module fulfils one add-on: a single extra dedicated IPv4 address
+on the service's Panelica account. Set the product add-on up as:
+
+| Field | Value |
+|---|---|
+| Expected module | `panelica` |
+| Operation | `increment` |
+| Parameter | `dedicated_ipv4` |
+| Value | `1` |
+| Unit | empty |
+| Apply automatically after payment | on |
+
+Any other operation, parameter or value is refused. The service needs a
+server and its Panelica user id; without them validation fails.
+
+On apply the module reads `GET /v1/ip-addresses/available` and takes the first
+address that is IPv4, not the primary address, not assigned to an account and
+not already reserved by another add-on on the same server. It records the
+address under `service.module_data['dedicated_ipv4']['executions']` before it
+writes to the panel, so a retry reuses the same address instead of taking
+another. It then adds the address to the account with
+`PATCH /v1/accounts/{id}` (`ip_address_ids`: the account's addresses plus the
+new one) and reads the account back to confirm it. When no address is free,
+the execution waits for a retry. Applies and removals on one server run one at
+a time; one that cannot get its turn within 10 seconds waits for a retry.
+
+On removal the module takes back only the address recorded for the applied
+add-on. It leaves the primary address, an address now assigned to another
+account, an address another add-on still records, and an add-on with no
+recorded address for manual review. It never deletes the IP address from the
+panel. An answer from the panel without the expected address list is treated
+as a failure, not as an empty list.
+
 ## Example executor use
 
 ```php
@@ -388,11 +453,14 @@ $removal = $executor->enqueueRemoval($serviceAddon, 'cancelled');
 $executor->execute($removal);
 ```
 
-`enqueueApply()` and `enqueueRemoval()` return `null` when fulfilment is
-disabled, the add-on has no snapshot, or a removal has no completed apply.
+`enqueueApply()` returns `null` when fulfilment is disabled or the add-on has
+no snapshot. `enqueueRemoval()` returns `null` when the add-on has no completed
+apply (or none is passed in) or no configuration; it still records the removal
+while fulfilment is disabled, without running it.
 
 ## Not included yet
 
-- `applyAddon()` / `removeAddon()` in the real server modules (Panelica,
-  Proxmox and the others),
+- `applyAddon()` / `removeAddon()` in the other server modules (Proxmox,
+  cPanel and the others), and Panelica add-ons other than a dedicated IPv4
+  address,
 - expiry scheduling for fixed-term add-ons.

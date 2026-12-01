@@ -45,6 +45,8 @@ workflow ayarı) sormadan `main`'e gider (kullanıcı, 2026-10-22); büyük değ
 
 2026-11-30: PR #13 (PNLCS a02b70a2 eşitlemesi) birleştirildi, eşitleme 1.34.0'a (c133aeb9) kadar sürdürüldü; yeni upstream sayfası `developer/addon-executor.md` menüye girdi ve koda göre yeniden yazıldı (upstream "Stage 1" anlatıyordu). Issue #14'teki 66 sayfa kontrol edildi: API sayfaları upstream'le aynı (yalnız bilinen elle eklenen satırlar farklı), 53 sayfadan ~36'sı düzeltildi. Yeni: Bank payments eklentisi (PLN ve Nest Bank ile sınırlı) `guides/payment-gateways.md#bank-payments-add-on` altında, ürün eklentisi teslimi (`ADDONS_FULFILLMENT_ENABLED`, kapalı), WhatsApp telefon doğrulama, güvenilir cihazlar, Invoice items sayfası, "Extensions" → "Add-ons" (`guides/modules.md#add-ons`), alan adı uygunluk sırası (registrar → RDAP → WHOIS) ve gereken dış erişim. Ayrı `guides/bank-payments.md` taslağı yazıldı ama yayına alınmadı (içerik ödeme sayfasında). `checked` = c133aeb9.
 
+2026-12-01: PR #15 eşitlemesi + issue #16'daki 45 sayfa PNLCS 37039666'ya (1.34.0 sonrası main) göre kontrol edildi, 19 sayfa düzeltildi: birleşik Modules ekranı kalktı (Setup → Server modules; diğer türler kendi sayfalarında), Panelica özel IPv4 eklentisi (asıl yer `modules/panelica.md#dedicated-ipv4-add-on`), Expected module artık denetleniyor, ödeme sağlayıcısı görünen adı, kullanılmayan proforma silme, banka eklentisi düzeltmeleri (INV34 referansı eşleşir, Standard döküm, tek aday reddi), KSeF Gönderilenler, kapalı registrar uygunluk sorgusunda atlanır (ama ödenmiş alan adını yine kaydeder), WhatsApp eksik ayar uyarısı. `checked` = 37039666.
+
 ## Önizleme
 
 ```bash

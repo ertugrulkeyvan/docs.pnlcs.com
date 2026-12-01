@@ -15,6 +15,7 @@ sources:
   - app/Http/Controllers/Client/ServiceController.php
   - resources/views/admin/services/show.blade.php
   - app/Services/Addons/AddonExecutionService.php
+  - modules/Servers/Panelica/PanelicaModule.php
   - config/addons.php
   - app/Services/ConfigOptionService.php
   - resources/views/admin/config/config-options.blade.php
@@ -214,7 +215,7 @@ with its amount, cycle, next due date and status, and these buttons:
 | **Suspend** | Active | Stops billing; the addon and its due date are kept. |
 | **Resume** | Suspended | Billing starts again from the kept due date. |
 | **Cancel** | Active, Pending | Stops billing for good. |
-| **Delete** | no line on a paid, cancelled or refunded invoice | Removes the addon. Its lines on unpaid invoices are removed too, and an invoice left with no lines is cancelled. An addon with a paid line cannot be deleted: cancel it. |
+| **Delete** | no line on a paid, cancelled or refunded invoice | Removes the addon. Its lines on unpaid invoices are removed too, and an invoice left with no lines is cancelled. An addon with a paid line cannot be deleted: cancel it. Nor can one the server module applied, until its removal is done ([below](#carried-out-by-the-server-module)). |
 
 An addon left as a *Draft* by an earlier version also shows **Accept**, which
 raises its invoice; accepting its order does the same.
@@ -225,8 +226,9 @@ By default an addon is only billed: whatever it stands for (more disk, an
 extra IP) you set up by hand. PNLCS 1.34.0 can instead ask the server module
 of the service to apply it, but this is **off**: it runs only when the
 server's environment sets `ADDONS_FULFILLMENT_ENABLED=true`, and only for a
-server module that supports addons. No server module shipped with PNLCS
-supports it yet; module authors find the contract in
+server module that supports addons. Of the modules shipped with PNLCS, only
+**Panelica** does, for one addon: a dedicated IPv4 address (below). Module
+authors find the contract in
 [Add-on executor](../developer/addon-executor.md).
 
 With it on, the **Technical fulfilment** fields of an addon say what to do:
@@ -235,8 +237,29 @@ With it on, the **Technical fulfilment** fields of an addon say what to do:
 **Options (JSON)** (no passwords or tokens), and **Apply automatically after
 payment**. Only an addon with that box ticked is applied, and only once: when
 its invoice is paid, the service is activated, or staff accept the order, on
-an active service. A renewal never applies it again. Cancelling an addon that
-was applied queues its removal.
+an active service. A renewal never applies it again. When **Expected module**
+is filled in and the service runs on another module, the addon is not sent
+there: the attempt ends as unsupported, with a message naming both modules.
+Leave it empty to send the addon to whatever module runs the service.
+
+Cancelling an addon that was applied queues its removal, also when the
+cancellation comes while the addon is still being applied, or after an
+attempt that failed part-way. While fulfilment is switched off, the removal
+is recorded and waits until it is on again. An addon that was applied, or
+whose apply is still under way, cannot be deleted until it is cancelled and
+its removal has finished (*Cancel and complete technical removal before
+deleting this fulfilled add-on.*). A problem queueing the work never stops
+a payment or an order from being accepted.
+
+**Panelica dedicated IPv4.** Set **Expected module** to `panelica`,
+**Operation** to *Increment*, **Parameter** to `dedicated_ipv4`, **Value** to
+`1`, leave **Unit** empty, and tick **Apply automatically after payment**.
+When it is applied, PNLCS takes a free IPv4 address from the Panelica server
+(not the primary one, not one already assigned) and assigns it to the
+service's account; a retry reuses the same address. Removal takes off only
+the address the addon assigned, never the primary address or one assigned to
+another account (those are left for you), and does not delete the address
+from the server. More in [Panelica → Dedicated IPv4 add-on](../modules/panelica.md#dedicated-ipv4-add-on).
 
 **Executions** on the **Product Addons** page lists every attempt, filterable
 by status and module, with a detail page and **Retry**. The service's

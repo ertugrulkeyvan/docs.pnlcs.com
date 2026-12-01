@@ -57,7 +57,8 @@ next month, plus the lead above, goes on one invoice per customer. With the
 December; with the 1st and 31 days it covers January too, so customers pay a
 month ahead. Between billing days PNLCS raises only what would otherwise be
 invoiced late, such as a service ordered since the last billing day, at the
-usual lead.
+usual lead. Renewal dates do not move to the billing day: each service and
+domain keeps its own due date, only its invoice comes earlier.
 
 No renewal invoice is raised for a service whose customer turned auto-renew
 off, or that has a cancellation request waiting. Paying the renewal invoice

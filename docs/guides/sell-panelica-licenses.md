@@ -78,7 +78,7 @@ Next to it is the link's **code** at Panelica (the part after `/install/`). Chan
 
 ### Switching the module off
 
-Under **Setup → Modules** the module can be switched off while no product sells licenses. Switched off, the **Panelica** menu entry and the page are gone, every install command stops with a message, and nothing is bought or read from Central. Switch it on again to get everything back as it was.
+Under **Setup → Server modules** the module can be switched off while no product sells licenses. Switched off, the **Panelica** menu entry and the page are gone, every install command stops with a message, and nothing is bought or read from Central. Switch it on again to get everything back as it was.
 
 ## What the customer sees
 

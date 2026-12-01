@@ -100,7 +100,7 @@ what PNLCS does not have. For moving your data, see
 | Notifications | **Setup → Notification Channels** |
 | Other → Banned IPs, Banned Emails | **Setup → Banned IPs**, **Banned Emails** |
 | Other → Database Backups | The nightly `pnlcs:db-backup` ([Backups](../install/backups.md)) |
-| (none) | **Setup → Modules**, one list of every server, gateway, registrar, SSL and addon module, and **Setup → Server modules** with only the server modules ([Modules](../guides/modules.md)) |
+| (none) | **Setup → Server modules**: each server module with its on/off switch. Other modules are switched on or off on their own pages: **Add-ons**, **Payment Gateways**, **Domain Registrars**, **SSL Modules** ([Modules](../guides/modules.md)) |
 | (none) | **Setup → Invoice items**: ready-made lines, in groups, to add to invoices you create by hand |
 | (none) | **Setup → Appearance**: themes, logo, colours, home page ([Themes and branding](../guides/themes-and-branding.md)) |
 | (none) | **Setup → Languages**: languages and translations ([Languages](../guides/languages.md)) |

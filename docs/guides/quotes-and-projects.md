@@ -112,8 +112,8 @@ in the API ([Quotes](../api/quotes.md)).
 Project Management and Staff Board are **add-ons** (addon modules). Both
 are off until you activate them:
 
-1. Open the **Add-ons** page: **Setup → Add-ons**, in the Setup sidebar under
-   *Other*, or **Setup → Modules** and **Configure** next to *Addons*.
+1. Open the **Add-ons** page: **Setup → Add-ons**, also in the Setup sidebar
+   under *Other*.
 2. Press **Activate** on the add-on.
 3. Its entries then appear in the **Add-ons** menu in the top bar (the menu
    is shown once an active add-on puts an entry in it). **Open** on the
