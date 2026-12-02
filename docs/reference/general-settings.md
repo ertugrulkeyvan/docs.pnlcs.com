@@ -28,6 +28,8 @@ sources:
   - app/Services/Sms/WhatsappPhoneVerifier.php
   - app/Console/Commands/DomainSyncCommand.php
   - app/Listeners/BrandEmailSubject.php
+  - app/Hooks/proforma.php
+  - app/Services/ServicePayMethod.php
 ---
 
 # General Settings, card by card
@@ -107,7 +109,7 @@ How the page saves:
 
 | Field | Default | What it does |
 |---|---|---|
-| **Pay invoices with the card the customer has stored** | off | Charges due invoices to the customer's stored card. While off, nothing is ever charged |
+| **Pay invoices with the card the customer has stored** | off | Charges due invoices to the customer's stored card: the default card, or the card chosen for the service the invoice renews. A service on its own card is invoiced apart from the rest. While off, nothing is ever charged |
 | **Charge this many days before the due date** | 3 | How early the first attempt is made |
 | **Attempts per invoice** | 3 | Most attempts on one invoice |
 | **Days between attempts** | 3 | At least 1 |
@@ -155,6 +157,7 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 | **Enable Proforma scheme** | off | New invoices are proformas; a paid proforma is replaced by a VAT invoice with its own number |
 | **Proforma numbering scheme** | `PRO-{year}/{month}-{num}` | Shown when the proforma scheme is on; same tokens. The proforma series is counted on its own; the card shows the last proforma and a preview, next to the last VAT invoice above |
 | **Hide paid proformas** | on | Paid proformas are left out of invoice lists, since their VAT invoice replaces them |
+| **Send one combined email after a proforma is paid** | off | Shown when the proforma scheme is on. Off: the customer gets the payment confirmation for the proforma and the email for the new VAT invoice separately. On: one email confirms the payment and has the VAT invoice attached. A top-up (adding funds) has no VAT invoice and keeps the normal payment email |
 | **Language templates** | none | Upload your own invoice design as an HTML file named `[LANGUAGE]_invoice_template_v[VERSION].html` (for example `PL_invoice_template_v1.32.html`; HTML or text, up to 2 MB). An invoice uses the template of its own language, the highest version when there are several, else the `EN` one, else the built-in design. The card lists the placeholders; `{?key}…{/key}` shows a block only when the value is set, `{!key}…{/key}` only when it is empty. Uploaded files can be downloaded and deleted from the card |
 
 ➡️ [Invoices](../guides/invoices.md)

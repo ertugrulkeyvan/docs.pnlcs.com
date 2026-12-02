@@ -16,6 +16,7 @@ sources:
   - resources/views/admin/settings/general.blade.php
   - app/Services/InvoiceLineDescription.php
   - app/Services/AddonService.php
+  - app/Services/ServicePayMethod.php
 ---
 
 # The Billing Lifecycle
@@ -40,7 +41,10 @@ before due)** (Invoices card, default 14) before that date, PNLCS generates a
 **renewal invoice** and emails it to the customer. One invoice per customer
 collects everything of theirs that falls due in the same run: services, addons
 and domains. Renewals on different dates are invoiced on their own days, so a
-customer can get several small invoices. The invoice is due after **Default
+customer can get several small invoices. A service the customer has set to
+be charged to a card other than their default is invoiced apart, with its
+addons ([A card for each service](../guides/payment-gateways.md#a-card-for-each-service)).
+The invoice is due after **Default
 payment due (days)** (default 14), so with the defaults it falls due on the
 service's due date.
 
@@ -147,7 +151,8 @@ raises the renewal invoice, and the customer pays it.
 PNLCS charges a stored card only when **Automatic Payment** is switched on
 (Automatic Payment card; off by default). Then, every morning, each unpaid
 invoice due within **Charge this many days before the due date** (default 3),
-or already past due however old, is charged to the customer's stored card, at most **Attempts per invoice**
+or already past due however old, is charged to the customer's stored card
+(the default one, or the card chosen for the service), at most **Attempts per invoice**
 (default 3) times, **Days between attempts** (default 3) apart. It works with
 cards stored through Stripe, iyzico or PayPal, and never for a customer who
 turned **Automatic payment** off on their **Payment Methods** page. The invoice

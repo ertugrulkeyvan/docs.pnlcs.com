@@ -14,6 +14,8 @@ sources:
   - app/Http/Controllers/Admin/ConfigController.php
   - resources/views/admin/layouts/app.blade.php
   - modules/
+  - app/Services/Module/ModulePlatformReport.php
+  - resources/views/admin/config/module-platform.blade.php
 ---
 
 # Modules
@@ -36,7 +38,11 @@ Each module type is switched on and off on its own page, under **Setup**:
 | Addon | **Setup → Add-ons**: **Activate** / **Deactivate** | Deactivated |
 
 Switching a module off stops it being **offered for new use**; whatever
-already uses it keeps working.
+already uses it keeps working. Each switch needs the permission of its page:
+`manage_settings` for **Server modules**, `manage_gateways` for **Payment
+Gateways**, `manage_registrars` for **Domain Registrars**, `manage_servers` for
+**SSL Modules** and `manage_products` for **Add-ons** (see
+[Staff permissions](../reference/staff-permissions.md)).
 
 **Setup → Server modules** shows each server module with:
 
@@ -81,7 +87,7 @@ Credentials and options stay on each type's own page:
 | Payment gateways | Stripe, PayPal, Authorize.Net, Mollie, Razorpay, Tpay, iyzico, Bank Transfer |
 | Registrars | Namecheap, ResellerClub, OpenProvider, Enom, HRD, DomainNameAPI, OVH, Manual |
 | SSL | GoGetSSL |
-| Addons | Company Lookup (PL): fills in a Polish company's details from its NIP; KSeF (e-Invoices): sends paid invoices to Poland's national e-invoicing system; Project Management: projects, tasks and time for client services; Staff Board: an internal message board for staff; Bank payments: matches bank transfers to invoices from e-mail notifications and CSV, MT940 and CAMT.053 statements |
+| Addons | Company Lookup (PL): fills in a Polish company's details from its NIP; KSeF (e-Invoices): sends paid invoices to Poland's national e-invoicing system; Project Management: projects, tasks and time for client services; Staff Board: an internal message board for staff; Product Feed: publishes the shop's products, options and addons as public JSON for your website ([guide](product-feed.md)); Bank payments: matches bank transfers to invoices from e-mail notifications and CSV, MT940 and CAMT.053 statements |
 | Reports | 27 reports on the **Reports** page: income, invoices, clients, services, domains, SSL, tickets, affiliates, promotions and tax |
 
 ## Adding a module
@@ -92,3 +98,9 @@ appears on its type's page on the next page load. A server module is marked
 in PNLCS itself is edited, so updates leave it in place.
 
 To write one: [Writing a module](../developer/modules.md).
+
+**Setup → Module platform** lists the server, gateway, registrar and SSL
+modules and says, for each, whether it declares its settings on the module
+platform (*Platform*) or still uses its own form (*Legacy*), with the number
+of declared fields and its capabilities. It is for module developers; nothing
+can be changed there. See [Module settings platform](../developer/modules-platform.md).

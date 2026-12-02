@@ -12,6 +12,8 @@ sources:
   - resources/views/admin/settings/general.blade.php
   - routes/web.php
   - resources/views/admin/config/gateways.blade.php
+  - app/Services/ServicePayMethod.php
+  - resources/views/client/services/show.blade.php
 ---
 
 # Payment Gateways
@@ -288,6 +290,29 @@ link to their own **Add a card** page (the **Card Setup Request** template)
 and enters the card themselves. The button needs the permission to edit
 clients. It is shown only while automatic payment is on and a gateway can
 store cards.
+
+### A card for each service
+
+Renewals are charged to the customer's default card unless a service names
+another one. A customer with two cards or more picks it on the service's page
+in the client area: **Paid with**, a card or **Default card**, then **Save**.
+This is offered only while automatic payment is on. Like storing a card, it
+is the cardholder's choice, so staff using **Login as Client** cannot make
+it. Staff set it on the service's page in the admin area instead, with **Card
+for renewals** on the service form; only the client's active stored cards are
+offered.
+
+A service on a card of its own is renewed on an invoice of its own, with its
+addons, and that invoice is charged to its card (also by **Charge card
+now**). Domains and other charges stay on the invoice for the default card.
+An open renewal invoice that carries only that service and its addons moves
+to the new card at once; an invoice that also carries something else keeps
+its card.
+
+When the customer removes a card, the services that named it go back to the
+default card for their next renewals. Invoices already raised for the removed
+card are not charged to another card: the customer pays them by hand, or picks
+a card for the service again.
 
 ## Gateway Logs
 

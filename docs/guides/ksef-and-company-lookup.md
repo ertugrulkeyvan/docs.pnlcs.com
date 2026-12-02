@@ -56,7 +56,10 @@ Both pages need the **manage products** permission.
     While the addon is active, customers get **no "invoice created" email**
     for VAT invoices. The only email with the invoice is the KSeF one, sent
     after payment once KSeF has numbered it. Proforma invoices keep the
-    normal email. Payment confirmations are not affected.
+    normal email. Payment confirmations are not affected. With
+    [one combined email after a proforma is paid](invoices.md#proformas-and-vat-invoices)
+    switched on, that email already attaches the VAT invoice, before KSeF
+    has numbered it; the KSeF email still follows.
 
 ### What you need
 

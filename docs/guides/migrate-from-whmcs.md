@@ -55,7 +55,8 @@ Import them ([below](#import-from-the-whmcs-database)), or create them by hand:
 for each customer, create a **client** in PNLCS and add their existing
 **services**: on the client, **Services → Add Service**, with the right product,
 next due date and price. On a Panelica, Plesk or Proxmox server, **Link to an
-existing account** lists what is already on it (the panel's accounts, the Plesk
+existing account** lists what is already on it (the panel's customer and
+reseller accounts, the Plesk
 subscriptions, or the virtual machines); pick the customer's, and PNLCS manages
 it from then on (suspend, terminate, password). If the panel refuses the link,
 no service is created and the form comes back with what you typed. Leave it

@@ -1,0 +1,354 @@
+---
+sources:
+  - app/Contracts/ModuleConfigProviderInterface.php
+  - app/Contracts/ModuleValidationInterface.php
+  - app/Contracts/ModuleCapabilitiesInterface.php
+  - app/Contracts/ModuleAdminPanelInterface.php
+  - app/Contracts/ModuleClientAreaInterface.php
+  - app/Contracts/ModuleLifecycleInterface.php
+  - app/Contracts/ModuleProductPanelInterface.php
+  - app/Support/Module/
+  - app/Services/Module/ModuleConfigService.php
+  - app/Services/Module/ModuleRegistry.php
+  - app/Services/Module/ModuleChecker.php
+  - app/Services/Module/ModulePlatformReport.php
+  - app/Services/Module/ModuleScreens.php
+  - app/Services/ProvisioningService.php
+  - app/Models/ModuleCredential.php
+  - app/Models/Server.php
+  - app/Console/Commands/ModuleCheckCommand.php
+  - app/Console/Commands/ModuleConfigMigrateCommand.php
+  - app/Console/Commands/ModuleMigrationStatusCommand.php
+  - app/Console/Commands/ModuleQueueProcessCommand.php
+  - app/Http/Controllers/Admin/ConfigController.php
+  - app/Http/Controllers/Admin/ProductController.php
+  - app/Http/Controllers/Admin/ModuleController.php
+  - resources/views/admin/config/partials/module-fields.blade.php
+  - resources/views/admin/config/partials/module-credential-fields.blade.php
+  - resources/views/admin/config/servers.blade.php
+  - resources/views/admin/config/module-platform.blade.php
+  - resources/views/admin/products/edit.blade.php
+  - database/migrations/2026_12_01_000001_create_module_credentials_table.php
+  - database/migrations/2026_12_01_000002_add_lease_to_module_queue_table.php
+  - tests/Fixtures/AcmeCloud/AcmeCloudModule.php
+  - tests/Feature/AcmeCloudContractTest.php
+---
+
+# Module platform
+
+PNLCS finds third-party modules by their manifest,
+`modules/<Type>/<Name>/pnlcs.json` (see [Writing a module](modules.md)). On top
+of that, a module can **declare** the settings and secrets it needs instead of
+relying on forms built into the core: PNLCS then draws the fields, validates
+what staff enter, stores it and keeps secrets encrypted. A module never edits
+the core.
+
+Everything on this page is optional. A module that implements none of these
+interfaces keeps working exactly as before (the "legacy path").
+
+**What works today.** The platform is wired up for **server modules** only:
+their **server** settings (on **Setup → Servers**) and their **product**
+settings (on the product's edit page). The other scopes and some interface
+methods are already defined and checked by `module:check`, but nothing in
+PNLCS reads them yet; each section below says which.
+
+The fictional reference module is `tests/Fixtures/AcmeCloud/AcmeCloudModule.php`;
+it implements every interface below and is used by the conformance test.
+
+## Principles
+
+- **Declarative.** The module describes data; PNLCS draws the form, validates
+  it, stores the values and encrypts the secrets.
+- **No core edits per module.** Discovery, interfaces and the generic form
+  partials only.
+- **Backward compatible.** A module without the new interfaces keeps the
+  form, settings and credential fields it had before.
+- **Secrets apart.** Secrets are declared as credentials, stored encrypted and
+  never filled back into a form.
+- **Safe to retry.** A module can say whether a failure is worth retrying and
+  when; the retry queue claims each row so two workers never run it twice.
+
+## Contracts
+
+All interfaces are in `app/Contracts/`.
+
+| Interface | Methods | Used by PNLCS today |
+|---|---|---|
+| `ModuleConfigProviderInterface` | `configSchema(string $scope): array`, `credentialRequirement(): array` | Yes, for server modules: the `server` and `product` scopes and the credentials |
+| `ModuleValidationInterface` | `validateConfig(string $scope, array $values, array $existing = []): array` (field => message) | Yes: called after the schema rules on the server and product forms; the first message is shown |
+| `ModuleCapabilitiesInterface` | `capabilities(): array` (a list of strings) | Only listed on **Setup → Module platform**; no feature is switched on by it yet |
+| `ModuleAdminPanelInterface` | `adminAreaPanel(Service)`, `adminActions(?Service)`, `adminServiceFields(Service)`, `saveAdminServiceFields(Service, array)` | `adminAreaPanel` draws the section on the staff service page and `adminActions` gives its buttons (in place of `adminAreaPanel()` / `customFunctions()` found by name). `adminServiceFields` and `saveAdminServiceFields` are not called yet |
+| `ModuleClientAreaInterface` | `clientAreaPanel(Service)` | Yes: the section on the customer's service page |
+| `ModuleLifecycleInterface` | `install()`, `upgrade(string $fromVersion)`, `uninstall(bool $keepData)` | Not called yet |
+| `ModuleProductPanelInterface` | `productPanel(Product)`, `productPanelAppliesTo(string $serverType)`, `validateProductPanel(array $input, ?Product)`, `saveProductPanel(Product, array $input)` | Yes, on the product's edit page |
+
+Without `ModuleAdminPanelInterface` / `ModuleClientAreaInterface`, PNLCS still
+looks for methods of the same names, as described in
+[Writing a module → Optional capabilities](modules.md#optional-capabilities).
+The API's `modulecustom` call still runs only methods listed by
+`customFunctions()`, so a module that wants its staff buttons in the API too
+keeps that method.
+
+**A product card of your own.** A module whose product settings are more than
+a list of fields (an image picker, plans read live from the panel) implements
+`ModuleProductPanelInterface` instead of declaring `product` fields:
+
+- `productPanel()` returns the card's HTML. Every such card is printed on the
+  product's edit page, for every product, so the card must show and hide
+  itself with the **Server module** select (its own script).
+- `productPanelAppliesTo()` says for which server types the card's input is
+  validated and saved; the value is the product's server module name, or `ssl`
+  for an SSL product. A card can apply to more than its own module.
+- On **Save**, PNLCS calls `validateProductPanel()` of each card that applies;
+  any error stops the save and is shown on the form. Then it calls
+  `saveProductPanel()` with the whole request input.
+- Cards appear on the edit page only, not on the **new product** form, and are
+  saved only when an existing product is saved.
+
+No built-in module implements this interface yet: the Panelica and Proxmox
+cards on the product form are still part of the core.
+
+The interface for each module type stays the same: `ServerModuleInterface`,
+`GatewayModuleInterface`, `RegistrarModuleInterface`, `SslModuleInterface`,
+`AddonModuleInterface`.
+
+## Scopes
+
+`configSchema($scope)` is asked once per scope. Return the fields for the
+scopes you use and an empty array for the others.
+
+| Scope | Where the values live | Secret fields allowed | Read by PNLCS today |
+|---|---|---|---|
+| `server` | `servers.settings` (JSON) | no: declare them as credentials | yes (server modules) |
+| `product` | `products.config_options['modules'][<module name>]` | no: declare them as credentials | yes (server modules) |
+| `service` | — | no | not yet |
+| `gateway`, `registrar`, `ssl`, `addon`, `global` | — | yes | not yet |
+
+A secret field (type `password` or `secret`, or `'secret' => true`) in a scope
+that does not allow it makes the whole schema invalid.
+
+Product values are kept under the module's own name, so two modules cannot
+overwrite each other's keys. When a namespaced value is missing, PNLCS falls
+back to a top-level key of the same name in `config_options` (where values
+written before the platform live), both on the form and in
+`ModuleConfigService::productValues()`.
+`php artisan module:migrate-config <name> --apply` copies those values into
+the namespace.
+
+**Reading the values in your module.** Server settings:
+`$server->settings['endpoint']`. Product settings:
+`app(\App\Services\Module\ModuleConfigService::class)->productValues($product, 'acmecloud')`,
+which includes the fallback above.
+
+**Where the fields appear.** Server fields: in a block titled with the
+module's name on the **Add server** and edit forms under **Setup → Servers**,
+shown when that **Server Type** is chosen. Product fields: in a card
+titled with the module's name and *Module settings* on the product's edit
+page, shown when that **Server module** is chosen (not for SSL products).
+The **new product** form does not show them yet, and it still checks
+`required` product fields: a module with a required product field makes the
+new product form refuse to save for that module. Keep product fields optional,
+or give them a default the module can live with, until that changes.
+
+## Schema fields
+
+```php
+[
+    'name' => 'limits.quota_bytes',   // letters, digits, _ . -, at most 64 characters
+    'label' => __('acmecloud::fields.quota'),
+    'type' => 'bytes',
+    'default' => null,
+    'required' => true,
+    'rules' => ['min:0'],             // extra Laravel validation rules
+    'options' => ['eu' => 'Europe'],  // select / multiselect, at most 200
+    'visible_if' => ['field' => 'mode', 'equals' => 'live'],  // or 'in' => [...]
+    'description' => '...',           // shown under the field
+    'placeholder' => '...',           // text fields only
+    'order' => 10,
+    'read_only' => false,
+]
+```
+
+Types: `text`, `textarea`, `int`, `integer`, `bool`, `boolean`, `select`,
+`multiselect`, `url`, `email`, `bytes`, `date`, `password`, `secret`. `int`,
+`integer` and `bytes` must be whole numbers (`bytes` at least 0 on the form);
+`url`, `email`, `date` and `select` are checked as such. A schema may declare
+at most 64 fields, and names must be unique.
+
+- **Labels are printed as given.** Pass translated text (`__('…')`), not a
+  translation key.
+- `group` and `options_source` are accepted but not used yet: fields are not
+  grouped, and options come only from `options`.
+- `visible_if` decides whether a field is validated and stored, judged against
+  the stored values and the fields before it; the form does not hide the
+  field.
+- `read_only` makes the input read-only on the form only.
+- Fields are sorted by `order`, then by their place in the list.
+
+On save PNLCS validates the form, keeps only the declared fields and converts
+each value to its type (whole number, true/false, list). An unticked
+checkbox is stored as `false`.
+
+**Dotted names.** A name like `limits.quota_bytes` is read from either a flat
+key or a nested array. Product values are stored nested
+(`['limits' => ['quota_bytes' => …]]`); server settings are stored under the
+flat key `limits.quota_bytes`.
+
+**Required fields.** A required field the form did not send at all is
+satisfied by a stored value; one the form sent empty is an attempt to clear it
+and is refused. An optional field sent empty is stored as empty.
+
+A schema that does not pass these checks is not used: PNLCS logs
+`Module config schema is invalid` and the module stays on its legacy form.
+Run `php artisan module:check` to see why.
+
+## Credentials
+
+Secrets are declared apart from ordinary settings:
+
+```php
+public function credentialRequirement(): array
+{
+    return [
+        'kind' => 'api_key',            // api_key, bearer, token, username_password, none, custom
+        'required' => true,
+        'label' => 'AcmeCloud keys',    // heading over the stored fields
+        'fields' => [
+            ['key' => 'api_key', 'label' => 'API Key', 'column' => 'password'],
+            ['key' => 'signing_secret', 'label' => 'Signing secret'],  // no column: kept in module_credentials
+        ],
+    ];
+}
+```
+
+Each field either maps to a column of the server record (`username`,
+`password` or `access_hash`) or, without `column`, is kept in the
+`module_credentials` table. `password`, `access_hash` and `module_credentials`
+values are stored encrypted; `username` is not, so do not map a secret to it.
+
+- A field mapped to a column uses the server form's own input for that column
+  (**Username**, **Password**/**API Key**, **Access Hash**); PNLCS adds no input
+  for it.
+- A field without a column gets a password input of its own on the server
+  form. Left blank, it keeps the stored value; there is no way to clear it
+  from the form.
+- Every field is required unless it says `'required' => false` (or the whole
+  declaration says `'required' => false`). Required fields are checked only
+  while the server is **Active**.
+- `kind` `none` means "no platform credentials": the module keeps the usual
+  credential checks of the server form. Any other kind replaces them.
+- Keys: letters, digits, `_ . -`, at most 32 characters.
+
+Read a stored field with
+`app(\App\Support\Module\ModuleCredentialStore::class)->get('server', $server->id, 'acmecloud', 'signing_secret')`,
+and a mapped one from the server record (`$server->password`).
+
+PNLCS never writes a stored secret back into a form. It does not filter your
+module's own log lines or messages, so keep secrets out of them.
+
+## Results and retries
+
+A server module's `create`, `suspend`, `unsuspend`, `terminate` and `renew`
+return an array. Besides `success` and `message`, it may say how a failure
+should be retried:
+
+```php
+[
+    'success' => false,
+    'message' => 'Rate limited',
+    'data' => [],
+    'retryable' => true,      // true, false, or leave it out
+    'retry_after' => 120,     // seconds until the next try
+    'error_code' => 'RATE_LIMIT',
+]
+```
+
+`retryable`, `retry_after` and `error_code` may also be put inside `data`.
+`App\Support\Module\ModuleResult` builds such an array (`ModuleResult::failure(…)->toArray()`).
+
+- `retryable: false`: the action is not retried. It is marked failed at once and
+  staff get one alert saying it needs attention.
+- `retryable: true`: retried, up to the queue entry's attempt limit (5).
+- Left out: PNLCS decides from the message, as before (some errors, such as
+  no server module configured, are never retried). An exception your module
+  throws is always judged this way.
+- `retry_after`: the next try is that many seconds away instead of the usual
+  5, 10, 20, 40 minutes. A negative value is ignored, and more than a day
+  (86,400 seconds) counts as a day.
+- `error_code`: kept on the queue entry and put in the alert; cut to 64
+  characters.
+- `diagnostics` is accepted but not stored or shown anywhere yet.
+
+The retry queue (`php artisan pnlcs:module-queue`, run every five minutes)
+claims each row before it runs it, for 15 minutes, so two workers never run
+the same action.
+
+## Manifest
+
+```json
+{
+    "name": "acmecloud",
+    "type": "server",
+    "class": "Modules\\Servers\\AcmeCloud\\AcmeCloudModule",
+    "provider": "Modules\\Servers\\AcmeCloud\\AcmeCloudServiceProvider",
+    "version": "1.0.0",
+    "requires": {
+        "pnlcs": ">=1.35 <2",
+        "contracts": ["config@1", "panel@1", "retry@1"]
+    }
+}
+```
+
+The keys are those described in [Writing a module](modules.md), plus
+`requires.contracts`: the platform contracts the module relies on, from
+`config@1`, `panel@1`, `retry@1` and `lifecycle@1`. Only `module:check` reads
+it (an unknown name is reported); a module is not refused when it loads.
+`module:check` also reports a `version` that is not like `1.0` or `1.0.0`
+(optionally with a suffix such as `-beta`).
+
+A manifest without `class` is skipped by discovery. A built-in module of the
+same name always wins over a discovered one.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `php artisan module:check` | Check every manifest that names a class, and every registered server, gateway, registrar and SSL module: the manifest, the class and its interface, the provider, `version`, `requires.contracts`, every scope's schema, the credentials and `capabilities()`. Lists the problems and exits with an error when there are any |
+| `php artisan module:check --type=server --name=acmecloud` | The same, listing one module's problems |
+| `php artisan module:migration-status` | One line per module: type, name, source (`core` or `manifest`), `platform` or `legacy`, and the number of declared fields per scope. `--type=server` limits it to one type |
+| `php artisan module:migrate-config acmecloud` | Dry run: lists the products of that module whose old top-level values are not yet in the namespace |
+| `php artisan module:migrate-config acmecloud --apply` | Copies them into `config_options['modules'][<name>]`; the old keys stay. Only the product scope is supported |
+| `php artisan pnlcs:module-queue` | Runs the due retries (`--id=` runs one entry now) |
+
+`module:check` creates an instance of each module class to ask it for its
+declarations; it does not load the module's service provider.
+
+The same report as `module:migration-status` is in the admin area under
+**Setup → Module platform** (also in the settings sidebar; it needs the
+`manage_settings` permission). It lists the server, gateway, registrar and SSL
+modules by type, each with its source (*Built-in* or *Manifest*), its
+configuration (*Platform*, *Legacy*, or *Error* when the class cannot be
+created), the number of fields per scope, its capabilities and a *Product
+card* badge when it implements `ModuleProductPanelInterface`. Addons are not
+listed.
+
+## Migration of existing modules
+
+A built-in or a discovered module can each be on the legacy path or on the
+platform, and all four combinations work side by side. Moving a module only
+changes how its settings are declared and stored, never what it does. How the
+built-in modules are being moved: [Moving a module to the platform](modules-migration.md).
+
+## Testing a module
+
+- Unit tests for the schema and pure logic.
+- Feature tests with `Http::fake` for every outcome of each operation.
+- `module:check` passing for the module (the conformance test runs the same
+  check).
+- For a module that moves from the legacy path: the same scenario through the
+  old and new paths, compared.
+- For queue behaviour: two workers on one queue row.
+
+The reference module and its conformance test:
+`tests/Fixtures/AcmeCloud/AcmeCloudModule.php`,
+`tests/Feature/AcmeCloudContractTest.php`.

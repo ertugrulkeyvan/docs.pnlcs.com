@@ -12,6 +12,8 @@ sources:
   - resources/views/admin/config/servers.blade.php
   - resources/views/admin/config/modules.blade.php
   - app/Services/Module/ModuleSwitchboard.php
+  - app/Support/Module/ModuleResult.php
+  - app/Services/Module/ModuleConfigService.php
 ---
 
 # Servers & Modules
@@ -43,7 +45,7 @@ provider's API. PNLCS ships with these server modules:
 
 | Module | What it provisions |
 |--------|--------------------|
-| **Panelica** | Accounts on a Panelica hosting panel |
+| **Panelica** | Accounts on a Panelica hosting panel, or reseller accounts for a **Reseller Hosting** product ([guide](../modules/panelica.md#reseller-accounts)) |
 | **Panelica Licenses** | Panelica licenses, sold with a Panelica partner account ([guide](../guides/sell-panelica-licenses.md)) |
 | **cPanel/WHM** | WHM/cPanel accounts |
 | **Plesk** | Plesk subscriptions, or reseller accounts ([guide](../guides/plesk-existing-accounts.md#reseller-accounts)) |
@@ -71,7 +73,10 @@ addons are switched on and off on their own pages. See
 
 A third-party module is a folder under `modules/` with a `pnlcs.json`
 manifest; PNLCS finds it by itself, and a built-in module of the same name
-always wins. See [Writing a module](../developer/modules.md).
+always wins. See [Writing a module](../developer/modules.md). Such a module can
+also declare its own server and product settings, which PNLCS then draws on the
+server and product forms; **Setup → Module platform** shows which modules do.
+See [Module settings platform](../developer/modules-platform.md).
 
 ## Server groups
 
@@ -122,7 +127,8 @@ full), the service stays pending, you get an alert, and the action is
 queued and **retried automatically** up to 5 times, with growing gaps
 (about 5, 5, 10, 20 and 40 minutes); after the last attempt it stops and you
 are alerted again. An error that can never come right (for example, no server
-module configured) is not retried at all, and the alert says so.
+module configured) is not retried at all, and the alert says so. A module can
+also say itself whether a failure is worth retrying, and after how long.
 Nothing silently shows "active" without a real account behind it.
 The service's admin page shows the server's answer and the next automatic
 try under **Setup has not finished:**; the customer is told only that setup is

@@ -47,6 +47,8 @@ workflow ayarı) sormadan `main`'e gider (kullanıcı, 2026-10-22); büyük değ
 
 2026-12-01: PR #15 eşitlemesi + issue #16'daki 45 sayfa PNLCS 37039666'ya (1.34.0 sonrası main) göre kontrol edildi, 19 sayfa düzeltildi: birleşik Modules ekranı kalktı (Setup → Server modules; diğer türler kendi sayfalarında), Panelica özel IPv4 eklentisi (asıl yer `modules/panelica.md#dedicated-ipv4-add-on`), Expected module artık denetleniyor, ödeme sağlayıcısı görünen adı, kullanılmayan proforma silme, banka eklentisi düzeltmeleri (INV34 referansı eşleşir, Standard döküm, tek aday reddi), KSeF Gönderilenler, kapalı registrar uygunluk sorgusunda atlanır (ama ödenmiş alan adını yine kaydeder), WhatsApp eksik ayar uyarısı. `checked` = 37039666.
 
+2026-12-03: PNLCS 1.35.0'a (ba09176b) eşitlendi; 3 yeni upstream sayfası menüye girdi ve koda göre yeniden yazıldı: `guides/product-feed.md` (Setup → Add-ons), `developer/modules-platform.md` ve `developer/modules-migration.md` (upstream çok şeyi olmuş gibi anlatıyordu: bugün yalnız sunucu modüllerinin server/product kapsamı çalışıyor, hiçbir yerleşik modül kullanmıyor). 50 eskimiş sayfa kontrol edildi, ~25'i düzeltildi: hizmete özel kart (`guides/payment-gateways.md#a-card-for-each-service`), birleşik proforma e-postası, kapalı registrar artık kayıt yapmaz (transfer ise aktif görünür, bildirim yok), varsayılan registrar boş, Panelica bayi hesabı (`modules/panelica.md#reseller-accounts`), IPv4 iptali, modül anahtarı tür yetkisi, Setup → Module platform, module:* komutları. `checked` = ba09176b.
+
 ## Önizleme
 
 ```bash

@@ -259,7 +259,9 @@ When it is applied, PNLCS takes a free IPv4 address from the Panelica server
 service's account; a retry reuses the same address. Removal takes off only
 the address the addon assigned, never the primary address or one assigned to
 another account (those are left for you), and does not delete the address
-from the server. More in [Panelica → Dedicated IPv4 add-on](../modules/panelica.md#dedicated-ipv4-add-on).
+from the server. When the apply failed before any address was assigned (no
+free address, say), cancelling the addon closes the removal with nothing to
+do. More in [Panelica → Dedicated IPv4 add-on](../modules/panelica.md#dedicated-ipv4-add-on).
 
 **Executions** on the **Product Addons** page lists every attempt, filterable
 by status and module, with a detail page and **Retry**. The service's

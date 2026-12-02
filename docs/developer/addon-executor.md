@@ -436,7 +436,11 @@ a time; one that cannot get its turn within 10 seconds waits for a retry.
 On removal the module takes back only the address recorded for the applied
 add-on. It leaves the primary address, an address now assigned to another
 account, an address another add-on still records, and an add-on with no
-recorded address for manual review. It never deletes the IP address from the
+recorded address for manual review. One case is not sent to manual review: when
+the apply this removal undoes never completed (it failed, or was still waiting
+for a retry, for example because no address was free) and no address is
+recorded, nothing was assigned, so the removal completes with *No address was
+assigned for this add-on, so there is nothing to remove.* It never deletes the IP address from the
 panel. An answer from the panel without the expected address list is treated
 as a failure, not as an empty list.
 

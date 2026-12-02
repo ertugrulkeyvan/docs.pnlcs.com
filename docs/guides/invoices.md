@@ -22,6 +22,8 @@ sources:
   - resources/views/admin/clients/show.blade.php
   - app/Models/Invoice.php
   - app/Services/InvoiceLineDescription.php
+  - app/Mail/InvoicePaidMail.php
+  - app/Services/ServicePayMethod.php
 ---
 
 # Invoices, Credit and Refunds
@@ -245,6 +247,14 @@ Settings → Invoicing → Invoices**:
   number of the invoice series, dated and paid that day, and linked to the
   proforma (**Refers to proforma**). Its notes add *For proforma no.:* and the
   proforma's number. It is emailed to the customer.
+- **Send one combined email after a proforma is paid** (off by default)
+  decides how many emails the customer gets. Off, they get the payment
+  confirmation for the proforma and, separately, the email with the VAT
+  invoice. On, one email confirms the payment, names both numbers and has the
+  VAT invoice attached as a PDF. It uses the **Invoice Payment Confirmation**
+  template. An Add Funds top-up, which has no VAT invoice, keeps the ordinary
+  payment confirmation, and so does a proforma whose VAT invoice could not be
+  issued.
 - **Hide paid proformas** (on by default) leaves paid proformas out of the
   invoice lists, for you and for the customer, so each sale shows once. A
   paid proforma with no VAT invoice (an Add Funds top-up) stays listed.

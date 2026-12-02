@@ -135,6 +135,8 @@ live account. A service has:
   *Cancelled* (ended at the customer's request), *Fraud* or *Completed*
   (the last two are only set by you)
 - Its own **billing cycle** and **next due date**
+- Optionally, the stored card its renewals are charged to, when it is not the
+  customer's default ([A card for each service](../guides/payment-gateways.md#a-card-for-each-service))
 - A link to the **server** it lives on and the **username** on that server
 
 The **Manage Status** buttons on a service's admin page change the status in

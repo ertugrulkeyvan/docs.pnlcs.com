@@ -6,6 +6,8 @@ sources:
   - app/Services/DomainSyncChanges.php
   - modules/Ksef/Console/ImportKsefInvoicesCommand.php
   - modules/Addons/BankPayments/Console/
+  - app/Services/Module/ModuleChecker.php
+  - app/Services/Module/ModulePlatformReport.php
 ---
 
 # Artisan Commands
@@ -52,7 +54,7 @@ nothing.
 | `pnlcs:process-cancellations` | Carries out cancellations due at the end of the billing period | none |
 | `pnlcs:auto-suspend` | Suspends services with overdue invoices, after the general or the product's own days | `--dry-run` |
 | `pnlcs:auto-terminate` | Terminates services that have stayed suspended over an unpaid invoice | `--dry-run` |
-| `pnlcs:module-queue` | Retries server actions that failed (create, suspend, unsuspend, terminate, renew) | `--id=` retries one queue entry now |
+| `pnlcs:module-queue` | Retries server actions that failed (create, suspend, unsuspend, terminate, renew). Two runs at once never retry the same entry | `--id=` retries one queue entry now |
 | `pnlcs:usage-polling` | Reads disk and bandwidth use from the servers into the active services | none |
 | `pnlcs:proxmox-tasks` | Moves on Proxmox reinstalls, restores and rollbacks that are under way | none |
 | `pnlcs:proxmox-capacity` | Warns staff when a Proxmox node has given out more of its memory or disk than the server's capacity alert line | none |
@@ -125,3 +127,12 @@ These come with a module and are there only while it is installed.
 `docker-apps:import-logos` fetches the images of the Docker app catalogue
 (`--overwrite` replaces stored ones; `--no-icon-set` tries only the links the
 panel gives). See [Sell Docker apps](../guides/sell-docker-apps.md#logos).
+
+Three commands for module developers, none of them scheduled (see
+[Module settings platform](../developer/modules-platform.md#commands)):
+
+| Command | What it does | Options |
+|---|---|---|
+| `module:check` | Checks the installed modules' manifests, classes and declared settings, and lists what is wrong; exits with an error when something is | `--type=` one module type; `--name=` one module |
+| `module:migration-status` | Lists each server, gateway, registrar and SSL module, built-in or added, and whether it declares its settings on the module platform. The same list is on **Setup → Module platform** | `--type=` one module type |
+| `module:migrate-config <module>` | Lists the products of that server module whose settings are still stored the old way; with `--apply`, copies them to where the platform keeps them | `--apply` writes (without it nothing changes); `--scope=` only `product` is supported |

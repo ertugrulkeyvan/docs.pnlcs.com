@@ -14,6 +14,7 @@ sources:
   - app/Console/Commands/DbBackupCommand.php
   - app/Console/Commands/CurrencyUpdateCommand.php
   - routes/console.php
+  - app/Services/ServicePayMethod.php
 ---
 
 # FAQ
@@ -86,7 +87,10 @@ The API also speaks WHMCS's action names, so migration scripts carry over; see
 
 Yes, with Stripe, iyzico or PayPal: the customer stores a card at the gateway
 and renewals are charged to it once **Automatic Payment** is switched on
-(**Setup → General Settings → Invoicing**). See [Payment Gateways](../guides/payment-gateways.md#stored-cards-and-automatic-payment).
+(**Setup → General Settings → Invoicing**). A customer with more than one
+stored card can pick, on a service's page (**Paid with**), the card that pays
+that service's renewals; staff can set it on the service in the admin area.
+See [Payment Gateways](../guides/payment-gateways.md#stored-cards-and-automatic-payment).
 
 ## Can I sell in several currencies?
 

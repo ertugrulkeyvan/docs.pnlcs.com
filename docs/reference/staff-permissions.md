@@ -16,6 +16,7 @@ sources:
   - app/Http/Controllers/Admin/AddonExecutionController.php
   - modules/Addons/BankPayments/routes.php
   - modules/Addons/BankPayments/BankPaymentsModule.php
+  - app/Http/Controllers/Admin/ModuleController.php
 ---
 
 # Staff Permissions
@@ -141,10 +142,16 @@ permission.
 | Permission | Opens |
 |---|---|
 | `view_reports` | **Reports** (each report and its export) and **Transactions**. The **Billing** dashboard widget |
-| `manage_settings` | **General Settings** (with its test email and the invoice language templates), **Log Retention**, **Appearance** (themes, logo, favicon, colours, homepage sections, white-label, dark mode), **Custom Fields**, **Server modules** (switching server modules on and off), the Bank payments add-on's **Mailboxes**, **Notification Channels**, **Automation Status**, **Languages** and the translation editor, and **Import WHMCS**. Settings pages in the search. API: `SystemApiController` writes not named elsewhere |
+| `manage_settings` | **General Settings** (with its test email and the invoice language templates), **Log Retention**, **Appearance** (themes, logo, favicon, colours, homepage sections, white-label, dark mode), **Custom Fields**, **Server modules** (switching server modules on and off), **Module platform**, the Bank payments add-on's **Mailboxes**, **Notification Channels**, **Automation Status**, **Languages** and the translation editor, and **Import WHMCS**. Settings pages in the search. API: `SystemApiController` writes not named elsewhere |
 | `view_activity_log` | **Activity Log** and **System Logs** (with the gateway, module and email logs). The **Recent Activity** dashboard widget. API: `getactivitylog`, `logactivity`, `getemails` |
 | `view_system` | **System Database** and **PHP Info**. The **System Health** and **Automation** dashboard widgets. API: `SystemApiController` reads not named elsewhere |
 | `manage_updates` | **Setup → Updates**: checking for, preparing and applying PNLCS updates, choosing the channel, deciding conflicts. Replaces the application's own code, so keep it to people you would trust with the server |
+
+The module on/off switch (`/admin/config/modules/{type}/{key}/toggle`, used
+on **Server modules**) needs `manage_settings` and also the permission of
+that module type's own page: `manage_settings` for server modules,
+`manage_gateways` for payment gateways, `manage_registrars` for registrars,
+`manage_servers` for SSL modules and `manage_products` for add-ons.
 
 ## Quotes & Projects
 

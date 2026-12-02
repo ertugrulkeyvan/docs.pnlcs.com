@@ -10,6 +10,8 @@ sources:
   - app/Http/Controllers/Admin/ServerSyncController.php
   - app/Services/ServerAccountSync.php
   - app/Support/ServerAddress.php
+  - app/Services/Module/ModuleConfigService.php
+  - resources/views/admin/config/module-platform.blade.php
   - modules/Servers/
 ---
 
@@ -31,7 +33,11 @@ Servers**.
 3. Fill in the **Server Name**, **Hostname** and credentials (below). Type the
    host name only: a pasted `https://`, port or path is stripped when you save.
    An IPv6 address works here and in the **IP Address** field; PNLCS puts it
-   in square brackets when it builds the panel's URL.
+   in square brackets when it builds the panel's URL. A module that declares
+   its own settings and credentials on the
+   [module platform](../developer/modules-platform.md) adds them to the form,
+   in a block under the module's name; the modules that ship with PNLCS do
+   not. **Setup → Module platform** lists which installed modules do.
 4. Optional: the server's **IP Address**. When you give one, PNLCS checks on
    save that the hostname resolves to it and warns you if it does not resolve
    or points somewhere else; calls then go to the IP address. A private IP

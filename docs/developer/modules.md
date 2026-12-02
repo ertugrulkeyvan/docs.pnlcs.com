@@ -18,6 +18,8 @@ sources:
   - app/Services/ServerAccountSync.php
   - app/Support/RegistrantContact.php
   - modules/
+  - app/Services/Module/ModuleChecker.php
+  - app/Support/Module/ModuleResult.php
 ---
 
 # Writing a module
@@ -60,7 +62,7 @@ above is `Modules\Gateways\AcmePay\AcmePayModule`.
 | `type` | yes | `gateway`, `server`, `registrar` or `ssl` |
 | `class` | yes | Fully qualified class name of the module |
 | `provider` | no | Fully qualified class of a Laravel service provider in the module's folder: its own routes, views, migrations and scheduled tasks (see below) |
-| `requires` | no | `{"pnlcs": ">=1.3 <2"}`: the PNLCS versions the module works with. An update to a version outside it does not start until the operator updates the module, disables it, or chooses to go ahead |
+| `requires` | no | `{"pnlcs": ">=1.3 <2"}`: the PNLCS versions the module works with. An update to a version outside it does not start until the operator updates the module, disables it, or chooses to go ahead. It may also list `contracts`, the [module platform](modules-platform.md#manifest) contracts the module uses, which `php artisan module:check` checks |
 | `version`, `display_name`, `description`, `author` | no | Informational |
 
 Two rules are enforced when the manifest is read, so a broken module cannot
@@ -114,13 +116,19 @@ id in `rel_id` like a `Hosting` line.
 
 Actions return an array with at least `success` (bool) and `message`
 (string) — for example `['success' => true, 'message' => 'Account created']`.
+A failed server action can also say whether it is worth retrying and when
+(`retryable`, `retry_after`, `error_code`; see
+[Results and retries](modules-platform.md#results-and-retries)).
 
 **4. Settings** — for gateway, registrar and SSL modules,
 `getConfigFields()` describes the fields on the module's settings page; PNLCS
 draws the form and stores the values. A gateway is only offered at checkout
 once every field marked `required` has a value. (Server modules get their
 connection details — hostname, port, username, password or API key, access
-hash — from the **Setup → Servers** form instead.)
+hash — from the **Setup → Servers** form instead. A server module that needs
+settings or secrets of its own declares them on the
+[module platform](modules-platform.md), and PNLCS draws them on the server and
+product forms.)
 
 ```php
 public function getConfigFields(): array
@@ -313,7 +321,9 @@ lock, so two runs at once never upgrade it twice. Until it has run, the
 Add-ons screen shows the upgrade as pending.
 
 **Tests.** `tests/Feature/ModuleDiscoveryTest.php` shows how to exercise a
-module through the same discovery the application uses. Pull requests that add
+module through the same discovery the application uses, and
+`php artisan module:check --name=<name>` lists what is wrong with a module's
+manifest, class or declarations. Pull requests that add
 a module with tests are reviewed first.
 
 ## Optional capabilities
@@ -327,7 +337,7 @@ A module can offer more than its interface requires:
 | `App\Contracts\HostsAccountDomains` (servers: `accountDomains`, `createAccountDomain`) | offer customers **Set up on my hosting** for their domains ([guide](../guides/sell-domains.md#set-up-on-my-hosting)) |
 | a `customFunctions()` method (servers) returning `method name => label` | run those methods on a service through the API ([modulecustom](../api/services.md#modulecustom)), and show them as buttons on the staff service page |
 | `clientFunctions()` (servers), `method name => label` | show those buttons to the customer on their service page; only these can be run from the client area |
-| `clientAreaPanel(Service)` / `adminAreaPanel(Service)` (servers), returning a view | draw the module's own section on the customer's / staff service page |
+| `clientAreaPanel(Service)` / `adminAreaPanel(Service)` (servers), returning a view | draw the module's own section on the customer's / staff service page. The same methods can be declared through `App\Contracts\ModuleClientAreaInterface` / `ModuleAdminPanelInterface` ([module platform](modules-platform.md#contracts)) |
 | `servicePageHides()` (servers), a list of `server_details`, `change_password` | leave out the server's name and address on the customer's page, or the Change password button on the staff page |
 | `isProvisioned(Service): bool` (servers) | decide whether the staff page offers **Create** (otherwise: an active service with a username has nothing to create) |
 | `emailMergeFields(Service)` (servers), `name => value` | add `{name}` fields to the service's emails; the built-in fields win a clash |
@@ -425,6 +435,6 @@ taken by a third-party manifest.
 | Servers | `custom`, `panelica`, `cpanel`, `plesk`, `directadmin`, `proxmox`, `hestiacp`, `aapanel`, `vultr`, `panelicalicense` |
 | Registrars | `namecheap`, `resellerclub`, `openprovider`, `enom`, `manual`, `hrd`, `ovh`, `domainnameapi` |
 | SSL | `gogetssl` |
-| Addons | Bank Payments, Company Lookup, KSeF, Project Management, Staff Board (`modules/Addons/`) |
+| Addons | Bank Payments, Company Lookup, KSeF, Product Feed, Project Management, Staff Board (`modules/Addons/`) |
 | Reports | 27 reports in `modules/Reports/` |
 | Dashboard widgets | 13 widgets in `app/Widgets/` |

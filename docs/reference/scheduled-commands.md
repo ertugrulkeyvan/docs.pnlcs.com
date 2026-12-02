@@ -10,6 +10,7 @@ sources:
   - app/Services/DomainSyncChanges.php
   - app/Support/ScheduledWindows.php
   - modules/Ksef/KsefServiceProvider.php
+  - app/Support/Module/ModuleResult.php
   - modules/Addons/BankPayments/BankPaymentsServiceProvider.php
 ---
 
@@ -51,7 +52,7 @@ Times are UTC: PNLCS fixes its time zone to UTC, whatever the server's own time 
 | `pnlcs:process-cancellations` | daily 02:00 | Carries out cancellation requests that are due |
 | `pnlcs:auto-suspend` | daily 07:00 | Suspends services whose invoice has been overdue longer than **Suspend after (days overdue)** (**Setup → General Settings → Automation**, default 3, or the product's own days). With **Suspend only the services on the overdue invoice** ticked, only those services; otherwise every active service of the client |
 | `pnlcs:auto-terminate` | daily 08:00 | Terminates services suspended over an unpaid invoice for longer than **Terminate after (days suspended)** (default 30); a service staff suspended for another reason is left alone. Does nothing until **Automatically terminate services suspended for non-payment** is ticked on the same card, except for products that keep their own termination days |
-| `pnlcs:module-queue` | every 5 minutes | Retries server actions that failed (create, suspend, unsuspend, terminate, renew): after 5, 10, 20, then 40 minutes, five attempts in all |
+| `pnlcs:module-queue` | every 5 minutes | Retries server actions that failed (create, suspend, unsuspend, terminate, renew): after 5, 10, 20, then 40 minutes, five attempts in all. A module can ask for its own delay (at most a day) or say a failure is not worth retrying |
 | `pnlcs:usage-polling` | hourly | Reads disk and bandwidth use from the servers, for usage display and overage billing |
 | `pnlcs:proxmox-tasks` | every minute | Moves on Proxmox reinstalls, restores, snapshot rollbacks and image downloads that are under way ([Sell VPS on Proxmox](../guides/sell-vps-on-proxmox.md)) |
 | `pnlcs:proxmox-capacity` | hourly | Tells staff, once a day per node and resource, when the guests on a Proxmox node have been given more of its memory or disk than the server's **Capacity alert (%)** (80 unless set; 0 never) ([Running VPS](../guides/proxmox/running-vps.md#capacity)) |

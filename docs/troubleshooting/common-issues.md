@@ -182,7 +182,8 @@ An invoice is paid, but no hosting account was created: the service stays
    causes.
 4. **Did the server refuse?** The service's page shows why, under **Module
    Actions**, with the next automatic try. A failed action is queued and retried after 5,
-   10, 20 and 40 minutes, five attempts in all, and you are notified. A
+   10, 20 and 40 minutes (or after the delay the module asks for), five
+   attempts in all, and you are notified. A
    refusal that cannot change (the panel has no such account, no module is
    set) is not retried. The API lists what is waiting, with the last error:
    [getmodulequeue](../api/system.md#getmodulequeue). To retry one waiting
@@ -222,9 +223,10 @@ in semi-automatic mode a match waits for you to approve it.
 ### A domain stayed pending after it was paid for
 
 The registrar named on the domain is not installed (removed since, or the
-name is misspelt), so nothing was sent to the registry; you were notified.
-Install the registrar module and register the domain from its page in the
-admin area, or set the right registrar on the domain.
+name is misspelt) or is switched off under **Setup → Domain Registrars**, so
+nothing was sent to the registry; you were notified. Install or switch on the
+registrar, or set another registrar on the domain, then press **Retry
+registration** on the domain's page in the admin area.
 
 ### A product add-on was paid for, but nothing changed on the server
 
@@ -247,6 +249,12 @@ A product add-on is billing only unless all of these are true:
 
 After changing `.env`, run `php artisan optimize` so the new value is read.
 
+Cancelling a dedicated IPv4 add-on removes its address from the account. If
+the add-on never got an address (it failed or is still being retried, for
+example because no IPv4 address was free), the removal completes with nothing to do. It stops at
+*Manual review* only when the add-on was applied but PNLCS has no record of
+the address it got.
+
 Each attempt is listed under **Setup → Product Addons → Executions**, with the
 module's answer, and a failed one can be retried from there. The scheduler
 processes the queue every five minutes (`pnlcs:addon-executions:process`).
@@ -254,7 +262,9 @@ processes the queue every five minutes (`pnlcs:addon-executions:process`).
 ### The domain search shows every name as "Not checked"
 
 The search asks, in this order: the registrar set as **Auto Registrar** for the
-extension (**Setup → Domain Pricing**), if that registrar is switched on, then the registry over RDAP, then the
+extension (**Setup → Domain Pricing**), if that registrar is switched on (an
+extension on **Manual**, or not in the price list, asks no registrar), then
+the registry over RDAP, then the
 registry's WHOIS server on port 43. A name that none of them answered for shows
 *Not checked* (*We could not check this name just now*), never *Available*; the
 API's [`domainwhois`](../api/domains.md#domainwhois) answers `503`.

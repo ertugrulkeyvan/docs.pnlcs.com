@@ -10,6 +10,7 @@ sources:
   - app/Services/CartService.php
   - app/Services/OrderService.php
   - app/Services/DomainAvailability.php
+  - app/Services/Module/ModuleSwitchboard.php
   - app/Services/RdapAvailability.php
   - app/Services/WhoisLookup.php
   - app/Services/DomainRegistrarActions.php
@@ -182,10 +183,14 @@ next domains reuse it.
 
 !!! warning "A paid domain is never marked registered without a registrar"
     If a domain's registrar is not installed (removed since, or the name is
-    misspelt), a paid order leaves the domain **pending** and you get a
-    notification, rather than showing it active while nothing was registered.
-    Switching a registrar off does not stop this: a paid domain whose
-    extension still names a switched-off registrar is registered through it.
+    misspelt) or is switched off under **Setup → Domain Registrars**, a paid
+    order leaves the domain **pending** and you get a notification, rather
+    than showing it active while nothing was registered. Nothing is sent to
+    the switched-off registrar. Switch it back on, or pick another registrar
+    on the domain, then use **Retry registration**. A paid transfer is not
+    sent to a switched-off registrar either, but it works differently: the
+    domain is shown as active and no notification is sent, so start that
+    transfer at the registrar yourself.
 
 ## 3. How customers buy
 
@@ -212,10 +217,11 @@ next domains reuse it.
 
 The domain search and the API give the same answer, asked in this order:
 
-1. **The registrar.** The extension's **Auto Registrar** is asked; for an
+1. **The registrar.** The extension's **Auto Registrar** is asked. For an
    extension on **Manual** (or with none), and for one not in the price list,
-   DomainNameAPI is asked, which can answer only once its credentials are
-   filled in. A registrar that is switched off (**Enable registrar** unticked
+   no registrar is asked and the search goes straight to RDAP, unless a
+   default registrar has been set (the `default_registrar` setting, which
+   has no screen of its own). A registrar that is switched off (**Enable registrar** unticked
    under **Setup → Domain Registrars**) is not asked at all; the search goes
    straight to RDAP. A registrar that refuses or fails counts as no answer. A
    registrar that can check many names in one call (DomainNameAPI) gets the

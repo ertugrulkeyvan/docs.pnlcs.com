@@ -85,7 +85,7 @@ a new account is created on. Left on **Use the server default**, no plan is sent
 default, unless managed mode is on.
 
 The **Panelica Resources** card holds the rest. It is shown for a Panelica
-product and for one with no module, never for another panel's module or an
+product and for one with no module or the Custom module, never for another panel's module or an
 SSL certificate, and the shop lists these limits only for those products:
 
 | Setting | Effect |
@@ -133,6 +133,20 @@ and this package allows 2. Remove 1 first.", and a request for it is refused. Me
 only a warning; that package stays selectable. Anything the panel does not answer is not checked, and databases are
 not counted. Staff changing a service's product on its page are not checked.
 
+### Reseller accounts
+
+To sell Panelica reseller accounts, set the product's **Type** to **Reseller Hosting** and give it a plan: **Plan on
+the server**, **Or use an existing panel plan ID**, or managed mode. The panel gives a reseller its limits from its
+plan, so choose a plan meant for resellers.
+
+An order for that product then opens a **reseller** account on the panel (role `RESELLER`) on that plan, instead of
+an ordinary customer account. Everything else is as for a customer account: the order still needs a domain, which is
+added to the reseller's account as its first website, and the username, password and later actions follow the rules
+below.
+
+A reseller product with no plan is refused before anything is created: "A reseller product needs a Panelica plan:
+the panel gives a reseller its limits from its plan. Choose one in the product module settings."
+
 ## Creating an account
 
 1. **Checks before anything is created.** The service needs a client and a domain (a container plan needs no
@@ -144,7 +158,8 @@ not counted. Staff changing a service's product on its page are not checked.
 3. **Password.** The service's password if it has one, otherwise 16 random hexadecimal characters. It is saved on
    the service, so it reaches the welcome email.
 4. **The account** is created with the client's email and full name, on the product's **Plan on the server**, or
-   on the managed plan in managed mode. The panel allows one account per email address: when it
+   on the managed plan in managed mode. For a **Reseller Hosting** product it is a reseller account; see
+   [Reseller accounts](#reseller-accounts). The panel allows one account per email address: when it
    answers `emailAlreadyExists`, PNLCS tries once more with a tagged address, `name+pnlcs<service id>@domain`,
    which reaches the same inbox.
 5. **The domain** is added to the account with PHP 8.3 and the `nginx_only` web server. If the panel refuses it,
@@ -247,9 +262,15 @@ attempts in all with growing waits (about 5, 10, 20 and 40 minutes), and then sh
 panel and press **Retry** on the execution. An address chosen by an attempt that then failed stays held for that
 addon until the addon is retried or cancelled.
 
-**When the addon is cancelled.** Cancelling an addon whose address was assigned queues its removal. The module
-removes only the address it recorded for that addon from the account; the address stays on the panel, unassigned,
-and is not deleted. It stops for **Manual review** instead when no address is recorded for the addon, when the
+**When the addon is cancelled.** Cancelling an addon queues its removal when its address was assigned, and also when
+an attempt to apply it was made but did not complete (it failed, or was waiting to retry). The module removes only the
+address it recorded for that addon from the account; the address stays on the panel, unassigned, and is not deleted.
+An address that a failed attempt had already chosen is let go the same way.
+
+When the apply never completed and no address was recorded for it (the panel had none free, for example), nothing
+was assigned: the removal completes with "No address was assigned for this add-on, so there is nothing to remove."
+
+It stops for **Manual review** instead when the apply completed but no address is recorded for the addon, when the
 address is the account's primary address, when the panel shows it on another account, or when another addon in PNLCS
 still holds it. An address already gone from the account counts as removed. Nothing is removed when the service is
 already terminated or cancelled; terminating the service deletes the whole panel account.
@@ -283,7 +304,8 @@ last attempt failed. Mail settings and the DNS records a customer may need are d
 
 To bill an account that already exists on the panel, open the client, use **Add Service**, choose the Panelica
 server, leave **Create the account on the server now** unticked, and pick the account under **Link to an existing
-account**. The list shows the panel's customer accounts (role USER), sorted by username. PNLCS stores the panel user
+account**. The list shows the panel's customer accounts (role USER) and reseller accounts (role RESELLER), sorted by
+username; the panel's administrators are not listed. PNLCS stores the panel user
 id and copies the username; from then on suspend, unsuspend, terminate, password and package changes and the
 customer's tools act on that account.
 
@@ -296,7 +318,8 @@ amount and next due date, and press **Import selected** (up to 100 at a time). E
 nothing changes on the panel. The panel gives no plan or creation date, so the product is filled in only when there
 is a single Panelica product, and the next due date only from an uploaded price list. Accounts are listed by
 username: a price list row matches an account when its `domain` column holds that username, and the imported service
-takes the username as its domain. Importing needs the permissions to edit clients and to manage services.
+takes the username as its domain. Reseller accounts are marked **Reseller** on the page and are imported with no
+domain. Importing needs the permissions to edit clients and to manage services.
 
 ## Error messages
 
@@ -307,6 +330,7 @@ takes the username as its domain. Importing needs the permissions to edit client
 | `"<domain>" is not a valid domain name. It needs a name and an extension, like example.com.` | The domain has no dot or invalid characters |
 | `The domain "<domain>" already exists on this server. Use a different domain, or remove it from the panel first.` | The domain is on the panel already |
 | `Managed plan could not be prepared on the panel; the account was not created.` | The panel refused to create or update the `pnlcs-p<id>` plan |
+| `A reseller product needs a Panelica plan: …` | A **Reseller Hosting** product with no plan; see [Reseller accounts](#reseller-accounts) |
 | `Account creation failed: <panel message>` | The panel refused the account |
 | `Domain creation failed (account rolled back): <panel message>` | The panel refused the domain; the account was deleted |
 | `App installation failed (account rolled back): <reason>` | The app could not be installed; the account was deleted |

@@ -110,7 +110,7 @@ properties are the parameters, and every name in the first column fires.
 | `AfterModuleTerminate` | service | terminate succeeded |
 | `AfterModulePassword` / `AfterModuleChangePassword` | service | password change succeeded, VPS root password included |
 | `AfterModuleChangePackage` | service, newProduct | package change succeeded |
-| `ModuleActionFailed` | service, action, error | a module action failed and was queued for retry (the Panelica License module also fires it with action `license`) |
+| `ModuleActionFailed` | service, action, error | a module action failed: queued for retry, or recorded as failed at once when it cannot succeed or the module said not to retry it (the Panelica License module also fires it with action `license`) |
 
 ### Services
 | Hook | Params | When |
@@ -124,7 +124,7 @@ properties are the parameters, and every name in the first column fires.
 | Hook | Params | When |
 |---|---|---|
 | `DomainRegistered` / `AfterRegistrarRegistration` (event) | domain | the registrar registered an ordered domain |
-| `AfterRegistrarRegistrationFailed` | domain, domainid, error | a paid domain's registration was refused, or its registrar module is not available (at payment, or a retry from the admin domain page) |
+| `AfterRegistrarRegistrationFailed` | domain, domainid, error | a paid domain's registration was refused, or its registrar module is not available or is switched off (at payment, or a retry from the admin domain page) |
 | `DomainRenewed` / `AfterRegistrarRenewal` (event) | domain, years | a renewal went through at the registrar, or was recorded for a domain with no registrar module |
 | `DomainTransferStarted` / `AfterRegistrarTransfer` (event) | domain | the registrar accepted a transfer request (it completes days later at the registry) |
 | `DomainExpired` (event) | domain, status | the nightly domain sync (a run every 15 minutes, 03:00–06:00) moved a domain past its expiry date to `grace`, `redemption` or `expired` |
