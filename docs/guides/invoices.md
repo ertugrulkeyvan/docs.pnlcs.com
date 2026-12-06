@@ -24,6 +24,7 @@ sources:
   - app/Services/InvoiceLineDescription.php
   - app/Mail/InvoicePaidMail.php
   - app/Services/ServicePayMethod.php
+  - app/Services/UnsuspendOnPaymentService.php
 ---
 
 # Invoices, Credit and Refunds
@@ -61,7 +62,11 @@ same form with that client chosen:
    Invoice**.
 
 The **Tax** list offers the tax rules that apply to the customer's country,
-and 0%; each line keeps the rule it was built with, so lines under one rule
+the rates your [catalogue](#the-catalogue) items carry (so a catalogue item
+can be sold at its own rate to a customer in another country), and 0%. A
+catalogue item saved with a rate but no tax label is offered under its tax
+rule's name, or else under the rate itself (for example `23%`). Each line
+keeps the rule it was built with, so lines under one rule
 share one row in the tax breakdown. Tax is worked out line by line. For a
 customer marked tax exempt, a line with a rate above 0% is written at 0%
 whatever you pick ([Tax Rules](tax-rules.md#invoices-you-build-by-hand)).
@@ -127,7 +132,9 @@ credit balance, at most the balance and what is owed; it is refused when the
 customer has no credit (see [Use credit](#use-credit)).
 
 Paying an invoice in full sets off everything that follows a payment: the
-order is accepted, services are set up or renewed.
+order is accepted, services are set up or renewed, and a service that was
+suspended for non-payment is unsuspended straight away once the customer owes
+nothing more that would suspend it.
 
 For bank transfers in złoty, the
 [Bank payments add-on](payment-gateways.md#bank-payments-add-on) can match

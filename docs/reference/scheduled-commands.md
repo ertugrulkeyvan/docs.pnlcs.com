@@ -12,6 +12,8 @@ sources:
   - modules/Ksef/KsefServiceProvider.php
   - app/Support/Module/ModuleResult.php
   - modules/Addons/BankPayments/BankPaymentsServiceProvider.php
+  - app/Services/UnsuspendOnPaymentService.php
+  - app/Listeners/UnsuspendOnPaymentListener.php
 ---
 
 # Scheduled Commands
@@ -41,7 +43,7 @@ Times are UTC: PNLCS fixes its time zone to UTC, whatever the server's own time 
 | `pnlcs:auto-charge --rescue` | every 15 minutes | Finishes card charges a crashed run left halfway; collects nothing new, and does nothing while automatic payment is off |
 | `pnlcs:apply-late-fees` | daily 07:30 | Adds late fees to overdue invoices, if late fees are set up |
 | `pnlcs:payment-reminders` | daily 08:00 | Emails reminders for invoices coming due and overdue |
-| `pnlcs:unsuspend-on-payment` | every 30 minutes | Unsuspends services suspended for non-payment once nothing is left unpaid; a payment notice or a part payment is not enough |
+| `pnlcs:unsuspend-on-payment` | every 30 minutes | Unsuspends services suspended for non-payment once nothing is left unpaid; a payment notice or a part payment is not enough. A paid invoice already does this the moment the payment is booked; this run catches what that missed, such as a service that was still waiting on another debt |
 | `pnlcs:cc-expiry-alerts` | monthly, on the 1st at 00:00 | Tells customers whose stored card expires this month or next |
 | `pnlcs:detach-payment-methods` | every 5 minutes | Asks the gateway to forget cards customers removed |
 
@@ -50,7 +52,7 @@ Times are UTC: PNLCS fixes its time zone to UTC, whatever the server's own time 
 | Command | When | What it does |
 |---|---|---|
 | `pnlcs:process-cancellations` | daily 02:00 | Carries out cancellation requests that are due |
-| `pnlcs:auto-suspend` | daily 07:00 | Suspends services whose invoice has been overdue longer than **Suspend after (days overdue)** (**Setup → General Settings → Automation**, default 3, or the product's own days). With **Suspend only the services on the overdue invoice** ticked, only those services; otherwise every active service of the client |
+| `pnlcs:auto-suspend` | daily 07:00 | Suspends services whose invoice has been overdue longer than **Suspend after (days overdue)** (**Setup → General Settings → Automation**, default 3, or the product's own days; a product set to `-1` is never suspended). With **Suspend only the services on the overdue invoice** ticked, only those services; otherwise every active service of the client |
 | `pnlcs:auto-terminate` | daily 08:00 | Terminates services suspended over an unpaid invoice for longer than **Terminate after (days suspended)** (default 30); a service staff suspended for another reason is left alone. Does nothing until **Automatically terminate services suspended for non-payment** is ticked on the same card, except for products that keep their own termination days |
 | `pnlcs:module-queue` | every 5 minutes | Retries server actions that failed (create, suspend, unsuspend, terminate, renew): after 5, 10, 20, then 40 minutes, five attempts in all. A module can ask for its own delay (at most a day) or say a failure is not worth retrying |
 | `pnlcs:usage-polling` | hourly | Reads disk and bandwidth use from the servers, for usage display and overage billing |

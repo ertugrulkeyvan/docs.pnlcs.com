@@ -7,6 +7,8 @@ sources:
   - app/Console/Commands/SuspensionCommand.php
   - app/Console/Commands/TerminationCommand.php
   - app/Console/Commands/UnsuspendOnPaymentCommand.php
+  - app/Services/UnsuspendOnPaymentService.php
+  - app/Listeners/UnsuspendOnPaymentListener.php
   - app/Console/Commands/LateFeeCommand.php
   - app/Console/Commands/ProcessCancellationsCommand.php
   - app/Services/AutoChargeService.php
@@ -121,12 +123,16 @@ If an invoice isn't paid:
 details card) override the general settings for its services; left empty,
 the Automation card applies. A product with its own *terminate after* is
 terminated on that schedule even while automatic termination is off for the
-rest.
+rest. Set **Suspend after (days overdue)** to `-1` to never suspend the
+product's services for non-payment; no suspension email is sent for them
+either.
 
 Once the customer has paid, a service suspended for non-payment is
-**automatically unsuspended** within 30 minutes, provided nothing on it is
-still unpaid and the customer has no other invoice overdue past the
-suspension grace period.
+**automatically unsuspended** as soon as the payment is booked, provided
+nothing on it is still unpaid and the customer has no other invoice overdue
+past the suspension grace period. A check every 30 minutes catches anything
+the payment did not switch back on, such as a service that was still waiting
+on another debt.
 A bank-transfer notice that moves an invoice to *Payment Pending* is not a
 payment: the service stays suspended until the money is in, recorded by you
 or by the [Bank payments add-on](../guides/payment-gateways.md#bank-payments-add-on).
@@ -189,7 +195,7 @@ money is returned via the gateway.
 | Apply late fees | Daily, 07:30 |
 | Payment reminders | Daily, 08:00 |
 | Auto-terminate (only when switched on) | Daily, 08:00 |
-| Unsuspend on payment | Every 30 minutes |
+| Unsuspend on payment (check for what the payment did not switch back on) | Every 30 minutes |
 | Retry failed provisioning | Every 5 minutes |
 | Add-on fulfilment queue (does nothing unless switched on) | Every 5 minutes |
 | Read bank mailboxes (Bank payments add-on, while active) | Every 5 minutes |

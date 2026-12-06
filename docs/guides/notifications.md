@@ -154,7 +154,7 @@ System events:
 | `backup.failed` | A [database backup](../install/backups.md) failed. |
 | `module.failed` | A server module action failed and was queued to try again. |
 | `module.failed_permanently` | A server module action failed and will not be tried again. |
-| `domain.registration_failed` | A registrar refused to register a domain, or a paid domain's registrar is not installed or is switched off, so nothing was sent and the domain stays pending. |
+| `domain.registration_failed` | A registrar refused to register a domain, or a paid domain registration or transfer names a registrar that is not installed or is switched off, so nothing was sent and the domain stays pending. |
 | `domain.renew_failed` | A registrar refused to renew a domain. |
 | `domain.transfer_failed` | A registrar refused to start a paid domain transfer. |
 | `domain.manual_registration_required` | A paid domain has no registrar module; someone has to register it by hand. |

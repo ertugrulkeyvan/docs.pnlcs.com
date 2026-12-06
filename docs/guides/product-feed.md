@@ -51,8 +51,11 @@ know whether tax applies to a product.
 | `product` | `?product=backup-500` | only that product |
 | `lang` | `?lang=it` | descriptions in that language, order links that open the store in it |
 
-A product without a description in the language asked for shows its default text. A language PNLCS does not
-have is ignored.
+A product without a description in the language asked for shows its default text. `lang` is read in lower case
+(`?lang=IT` is `it`). A language PNLCS does not have is ignored.
+
+A parameter that is not valid (a `lang` that is not a language code such as `it` or `pt-br`, or a value over 255
+characters) is answered with status 422 and a JSON body with `message` and `errors`, not with the feed.
 
 ## Settings
 

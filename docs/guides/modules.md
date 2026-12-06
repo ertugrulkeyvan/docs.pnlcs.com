@@ -75,7 +75,7 @@ Credentials and options stay on each type's own page:
 |---|---|
 | Payment gateways | **Setup → Payment Gateways** ([guide](payment-gateways.md)) |
 | Servers | **Setup → Servers**, per server ([guide](connect-a-server.md)) |
-| Registrars | **Setup → Domain Registrars** ([guide](sell-domains.md)) |
+| Registrars | **Setup → Domain Registrars** ([guide](sell-domains.md)), with the **Default registrar** at the top: used for a domain extension that names no registrar of its own. Only switched-on registrars are offered |
 | SSL | **Setup → SSL Modules** |
 | Addons | **Setup → Add-ons** |
 

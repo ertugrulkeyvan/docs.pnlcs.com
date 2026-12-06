@@ -51,7 +51,8 @@ None of these can fail, so nothing goes to the module queue and no failure alert
 !!! warning "Suspension does not stop anything"
     When an invoice goes overdue, PNLCS suspends the service and tells the customer, but the service keeps running
     wherever it runs. The same goes for termination. Do these by hand on the real system, or the customer keeps
-    using what they no longer pay for.
+    using what they no longer pay for. To keep PNLCS from suspending such a product at all, set its **Suspend after
+    (days overdue)** to `-1`.
 
 Not available: sign-in links to a panel, usage figures, a list of existing accounts, and the customer's hosting
 tools.

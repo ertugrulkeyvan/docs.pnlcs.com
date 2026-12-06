@@ -8,6 +8,7 @@ sources:
   - modules/Addons/BankPayments/Console/
   - app/Services/Module/ModuleChecker.php
   - app/Services/Module/ModulePlatformReport.php
+  - app/Services/UnsuspendOnPaymentService.php
 ---
 
 # Artisan Commands
@@ -42,7 +43,7 @@ nothing.
 | `pnlcs:auto-charge` | Charges stored cards for invoices that are due | `--limit=` how many cards one run may charge (default 1000); `--dry-run`; `--rescue` only finishes charges a killed run left halfway, and collects no new invoices |
 | `pnlcs:apply-late-fees` | Adds late fees to overdue invoices | none |
 | `pnlcs:payment-reminders` | Reminds customers of invoices coming due and of invoices already past due | none |
-| `pnlcs:unsuspend-on-payment` | Unsuspends services once their overdue invoices are paid | none |
+| `pnlcs:unsuspend-on-payment` | Unsuspends services once their overdue invoices are paid. A paid invoice also does this at once; this run is the fallback | none |
 | `pnlcs:cc-expiry-alerts` | Tells customers their stored card is about to expire | none |
 | `pnlcs:detach-payment-methods` | Asks the gateway to forget cards customers removed | none |
 | `pnlcs:currency-update` | Updates exchange rates against the default currency | `--force` runs even while the daily rate update is switched off |
@@ -52,7 +53,7 @@ nothing.
 | Command | What it does | Options |
 |---|---|---|
 | `pnlcs:process-cancellations` | Carries out cancellations due at the end of the billing period | none |
-| `pnlcs:auto-suspend` | Suspends services with overdue invoices, after the general or the product's own days | `--dry-run` |
+| `pnlcs:auto-suspend` | Suspends services with overdue invoices, after the general or the product's own days; skips products set to never suspend (`-1`) | `--dry-run` |
 | `pnlcs:auto-terminate` | Terminates services that have stayed suspended over an unpaid invoice | `--dry-run` |
 | `pnlcs:module-queue` | Retries server actions that failed (create, suspend, unsuspend, terminate, renew). Two runs at once never retry the same entry | `--id=` retries one queue entry now |
 | `pnlcs:usage-polling` | Reads disk and bandwidth use from the servers into the active services | none |

@@ -36,8 +36,10 @@ Servers**.
    in square brackets when it builds the panel's URL. A module that declares
    its own settings and credentials on the
    [module platform](../developer/modules-platform.md) adds them to the form,
-   in a block under the module's name; the modules that ship with PNLCS do
-   not. **Setup → Module platform** lists which installed modules do.
+   in a block under the module's name. Of the modules that ship with PNLCS,
+   Panelica (its TLS switch) and Proxmox VE (node, pool and the other server
+   settings) show their settings this way. **Setup → Module platform** lists
+   which installed modules use the platform.
 4. Optional: the server's **IP Address**. When you give one, PNLCS checks on
    save that the hostname resolves to it and warns you if it does not resolve
    or points somewhere else; calls then go to the IP address. A private IP
@@ -57,7 +59,8 @@ Servers**.
 8. Save, then press **Test** next to the server in the list.
 
 A server that still has accounts on it (any service that is not terminated,
-cancelled or fraud) cannot be deleted.
+cancelled or fraud) cannot be deleted. Deleting a server also deletes the
+credentials a platform module stored for it.
 
 ## Credentials by type
 
@@ -203,8 +206,9 @@ the service is **Active** in PNLCS. If not, see
 
 ## Ending a service
 
-The status buttons at the top of a service's page (**Active**, **Suspended**,
-**Terminated**, **Pending**, **Cancelled**) change the record in PNLCS only.
+The status buttons in the **Service management** card at the top of a
+service's page (**Active**, **Suspended**, **Terminated**, **Pending**,
+**Cancelled**) change the record in PNLCS only.
 The account on the server is suspended, unsuspended or terminated with
 **Module Actions** below them.
 

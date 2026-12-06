@@ -57,7 +57,8 @@ for each customer, create a **client** in PNLCS and add their existing
 next due date and price. On a Panelica, Plesk or Proxmox server, **Link to an
 existing account** lists what is already on it (the panel's customer and
 reseller accounts, the Plesk
-subscriptions, or the virtual machines); pick the customer's, and PNLCS manages
+subscriptions, or the virtual machines; a reseller account is marked
+*reseller*); pick the customer's, and PNLCS manages
 it from then on (suspend, terminate, password). If the panel refuses the link,
 no service is created and the form comes back with what you typed. Leave it
 empty for a billing-only record. New renewal invoices then bill from PNLCS.

@@ -27,6 +27,7 @@ sources:
   - resources/views/client/domain-search.blade.php
   - resources/views/admin/settings/general.blade.php
   - resources/views/admin/config/domain-pricing.blade.php
+  - resources/views/admin/config/registrars.blade.php
   - resources/views/client/domains/show.blade.php
   - modules/Registrars/
 ---
@@ -56,7 +57,7 @@ that are listed and enabled here.
 | **Grace Period (days)** | Days after expiry before the domain goes into redemption; the domain search shows it as extra time to renew at the normal price. 5 by default |
 | **Redemption Period (days, after grace)** | Days the domain stays in redemption after the grace period. 30 by default |
 | **Min Years**, **Max Years** | How many years a customer may order at once (1 and 10 when left empty) |
-| **Auto Registrar** | The registrar module that registers this extension, picked from the registrars you have switched on. **Manual**: you register orders for it by hand |
+| **Auto Registrar** | The registrar module that registers this extension, picked from the registrars you have switched on. **Manual**: the [default registrar](#the-default-registrar) registers it, or, with none set, you register orders for it by hand |
 | **Sort Order**, **Enabled** | Order in the lists; whether it is sold |
 
 Prices are in your default currency, and the form's headings say which that
@@ -153,6 +154,16 @@ button on their card that checks the connection.
 
 For other registrars those buttons are not shown.
 
+### The default registrar
+
+At the top of **Setup → Domain Registrars**, **Default registrar** picks the
+registrar for an extension whose **Auto Registrar** is **Manual**, and for a
+name whose extension is not in the price list. New domains of those
+extensions are registered there, and the domain search asks it about them.
+It offers only the registrars that are switched on. **None** (the default)
+leaves those domains for you to register by hand, and the search checks them
+over RDAP and WHOIS.
+
 ### HRD: PESEL and CSA
 
 HRD registers a domain to a registrant account (its **CSA**, a user id). An
@@ -187,10 +198,12 @@ next domains reuse it.
     order leaves the domain **pending** and you get a notification, rather
     than showing it active while nothing was registered. Nothing is sent to
     the switched-off registrar. Switch it back on, or pick another registrar
-    on the domain, then use **Retry registration**. A paid transfer is not
-    sent to a switched-off registrar either, but it works differently: the
-    domain is shown as active and no notification is sent, so start that
-    transfer at the registrar yourself.
+    on the domain, then use **Retry registration**. A paid transfer to such a
+    registrar is held the same way: it stays **pending**, nothing is sent,
+    and the notification says the transfer has not been started. **Retry
+    registration** is not offered for a transfer, so start it at the
+    registrar yourself. A transfer that names no registrar at all is shown
+    as active and is also yours to start by hand.
 
 ## 3. How customers buy
 
@@ -220,8 +233,8 @@ The domain search and the API give the same answer, asked in this order:
 1. **The registrar.** The extension's **Auto Registrar** is asked. For an
    extension on **Manual** (or with none), and for one not in the price list,
    no registrar is asked and the search goes straight to RDAP, unless a
-   default registrar has been set (the `default_registrar` setting, which
-   has no screen of its own). A registrar that is switched off (**Enable registrar** unticked
+   [default registrar](#the-default-registrar) is set; then that one is
+   asked. A registrar that is switched off (**Enable registrar** unticked
    under **Setup → Domain Registrars**) is not asked at all; the search goes
    straight to RDAP. A registrar that refuses or fails counts as no answer. A
    registrar that can check many names in one call (DomainNameAPI) gets the
@@ -324,7 +337,7 @@ it by hand.
 
 ### What staff can do
 
-**Clients → Domains**, on a domain: the same actions, plus **Sync** (read the
+**Clients → All domains**, on a domain: the same actions, plus **Sync** (read the
 domain back from the registrar), **Renew** (at the registrar, now),
 **Retry registration** for a paid domain that did not register, changing the
 registrar (only registrars that are switched on are offered; a registrar that

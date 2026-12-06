@@ -40,9 +40,15 @@ rate update replaces.
 | **Exchange Rate** | How many units of this currency one unit of the default currency buys. With USD as the default, EUR is about `0.92` |
 | **Prefix (symbol)** | Printed before the amount, for example `€` |
 | **Suffix** | Printed after the amount, for example ` EUR` |
-| **Number format** | `1,234.56`, `1.234,56`, `1 234,56` or `1234.56` |
+| **Number format** | `1,234.56`, `1.234,56`, `1 234,56`, `1234.56`, or *The way the page's language writes numbers* |
 
-Amounts always have two decimals. **Edit** changes the same fields. A
+Amounts always have two decimals. With *The way the page's language writes
+numbers*, the decimal mark and the thousands separator follow the language
+the page is shown in: `1.234,56` on an Italian or German page, `1,234.56` on
+an English one, `1 234,56` on a French or Polish one. Digits stay Western and
+the prefix and suffix stay as you set them. This needs PHP's `intl`
+extension; without it the currency is written as `1,234.56`. Existing
+currencies keep their format until you change it. **Edit** changes the same fields. A
 currency can be deleted only if it is not the default and no customer is
 billed in it: the **Customers** column counts them, and you move those
 customers to another currency on their profiles first.

@@ -296,7 +296,9 @@ store cards.
 Renewals are charged to the customer's default card unless a service names
 another one. A customer with two cards or more picks it on the service's page
 in the client area: **Paid with**, a card or **Default card**, then **Save**.
-This is offered only while automatic payment is on. Like storing a card, it
+This is offered only while automatic payment is on, and to another login on
+the account only when it has the `invoices` permission
+([Client logins](client-logins-and-permissions.md)). Like storing a card, it
 is the cardholder's choice, so staff using **Login as Client** cannot make
 it. Staff set it on the service's page in the admin area instead, with **Card
 for renewals** on the service form; only the client's active stored cards are

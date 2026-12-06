@@ -73,9 +73,11 @@ addons are switched on and off on their own pages. See
 
 A third-party module is a folder under `modules/` with a `pnlcs.json`
 manifest; PNLCS finds it by itself, and a built-in module of the same name
-always wins. See [Writing a module](../developer/modules.md). Such a module can
+always wins. See [Writing a module](../developer/modules.md). A module can
 also declare its own server and product settings, which PNLCS then draws on the
-server and product forms; **Setup → Module platform** shows which modules do.
+server and product forms; the built-in Proxmox VE and Panelica modules draw
+their server settings and product cards this way. **Setup → Module platform**
+shows which modules do.
 See [Module settings platform](../developer/modules-platform.md).
 
 ## Server groups

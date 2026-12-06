@@ -199,11 +199,12 @@ one, **reply tickets** to reply, write notes and open tickets, **manage
 tickets** for the options bar and deleting. The setup pages above need
 **manage ticket config**. See [Staff & Roles](staff-and-roles.md).
 
-!!! warning "Attachments on the admin side"
-    Customers can attach files, but the admin ticket page neither shows nor
-    offers them for download, and staff replies cannot carry a file. Until
-    that is fixed, ask the customer to paste text into the message, or fetch
-    the file from the server's storage folder.
+**Attachments.** The ticket page lists the files on the ticket and on each
+reply, with a download link for each; a message imported from email can have
+several. Staff with **view tickets** can download them. **Add reply** and
+**Open Ticket** take one optional file, with the same limits as the client
+area ([below](#what-the-customer-sees)). The customer downloads it from the
+ticket in the client area; it is not attached to the email.
 
 ### Staff alerts
 
@@ -237,8 +238,9 @@ In the client area, under **Support**:
   comment.
 
 Attachments: one file per message, up to 10 MB, of type `jpg`, `png`, `gif`,
-`pdf`, `doc`, `docx`, `txt` or `zip`. Only the customer who owns the ticket
-can download them. Attachments that arrive by email follow the
+`pdf`, `doc`, `docx`, `txt` or `zip`. In the client area only the customer
+who owns the ticket can download them; staff download them from the admin
+ticket page. Attachments that arrive by email follow the
 [mail import limits](support-mail-piping.md#how-it-works).
 
 **Contact Us** at `/client/contact` is open to anyone, signed in or not. It

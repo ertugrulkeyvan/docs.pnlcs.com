@@ -6,6 +6,7 @@ sources:
   - app/Console/Commands/ImportDockerAppsCommand.php
   - app/Models/DockerApp.php
   - modules/Servers/Panelica/PanelicaModule.php
+  - modules/Servers/Panelica/resources/views/product-panel.blade.php
   - resources/views/admin/products/edit.blade.php
   - resources/views/admin/docker-apps/index.blade.php
   - resources/views/client/services/hosting/containers.blade.php
@@ -109,7 +110,8 @@ Use this for "run your own stack" plans where a domain would be meaningless.
 
 **Setup → Products/Services → New Product**, then set:
 
-1. **Server Type** → `panelica`
+1. **Server Type** → `panelica`, and save. The product's edit page opens,
+   with the rest below.
 2. **Panelica Resources** section, one of:
     - **Managed mode** ticked: on provisioning PNLCS builds a matching panel
       plan from the limits in this section. Then set:

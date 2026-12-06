@@ -124,7 +124,7 @@ properties are the parameters, and every name in the first column fires.
 | Hook | Params | When |
 |---|---|---|
 | `DomainRegistered` / `AfterRegistrarRegistration` (event) | domain | the registrar registered an ordered domain |
-| `AfterRegistrarRegistrationFailed` | domain, domainid, error | a paid domain's registration was refused, or its registrar module is not available or is switched off (at payment, or a retry from the admin domain page) |
+| `AfterRegistrarRegistrationFailed` | domain, domainid, error | a paid domain's registration was refused, or its registrar module is not available or is switched off (at payment, or a retry from the admin domain page). A paid transfer whose registrar module is not available or is switched off runs it too, with that reason as `error` |
 | `DomainRenewed` / `AfterRegistrarRenewal` (event) | domain, years | a renewal went through at the registrar, or was recorded for a domain with no registrar module |
 | `DomainTransferStarted` / `AfterRegistrarTransfer` (event) | domain | the registrar accepted a transfer request (it completes days later at the registry) |
 | `DomainExpired` (event) | domain, status | the nightly domain sync (a run every 15 minutes, 03:00–06:00) moved a domain past its expiry date to `grace`, `redemption` or `expired` |

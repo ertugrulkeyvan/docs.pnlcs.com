@@ -139,8 +139,8 @@ live account. A service has:
   customer's default ([A card for each service](../guides/payment-gateways.md#a-card-for-each-service))
 - A link to the **server** it lives on and the **username** on that server
 
-The **Manage Status** buttons on a service's admin page change the status in
-PNLCS only; the account on the server is suspended or terminated with
+The status buttons in the **Service management** card on a service's admin
+page change the status in PNLCS only; the account on the server is suspended or terminated with
 **Module Actions**. Deleting a service, or marking it *Terminated* or
 *Cancelled*, while its account is still on the server asks first: **Terminate
 on the server and delete** (the default), or keep the account and close the

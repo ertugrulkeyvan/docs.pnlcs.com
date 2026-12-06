@@ -44,7 +44,7 @@ what PNLCS does not have. For moving your data, see
 
 | WHMCS | PNLCS |
 |---|---|
-| Clients → View/Search Clients, Add New Client, Products/Services, Domains | **Clients** menu, same entries, plus **Billing identity**, **Mass Email** and **SSL Certificates** |
+| Clients → View/Search Clients, Add New Client, Products/Services, Domains | **Clients** menu: **View/Search Clients**, **Billing identity**, **Add New Client** and **Mass Email**, then **All services**, **All domains** and **All certificates** (SSL) |
 | Clients → Manage Affiliates | **Billing → Affiliates** ([Affiliates](../guides/affiliates.md)) |
 | Clients → Cancellation Requests | No list in the admin area. Requests are carried out by the daily run ([Scheduled commands](scheduled-commands.md)); the API's `getcancelledpackages` lists them |
 | Clients → Mass Mail Tool | **Clients → Mass Email**. Picks clients by product, server, group, status or domain extension |

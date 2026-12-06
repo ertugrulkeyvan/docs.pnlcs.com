@@ -4,6 +4,7 @@ sources:
   - app/Http/Controllers/Client/AccountUserController.php
   - app/Http/Controllers/Client/AccountController.php
   - app/Services/ClientInviteService.php
+  - app/Http/Controllers/Client/ServiceController.php
   - app/Services/ClientLoginEmail.php
   - app/Services/LoginRecorder.php
   - app/Services/SensitiveActionConfirmation.php
@@ -62,7 +63,7 @@ message telling them to ask the account owner.
 | `productsso` | Signing in to a service's control panel |
 | `domains` | Domains: the list and their pages |
 | `managedomains` | Changing domains: nameservers, lock, auto-renew, EPP code |
-| `invoices` | Invoices, payment methods and account credit |
+| `invoices` | Invoices, payment methods and account credit, and choosing which stored card pays a service |
 | `quotes` | Quotes |
 | `tickets` | Support tickets |
 | `affiliates` | The affiliate programme |
@@ -76,7 +77,9 @@ on its page: the client-area dashboard counts and lists only the accounts whose
 services, domains, invoices and tickets this login may see, the account balance
 appears with the invoices, and the gateway endpoints an invoice page calls to
 take a payment ask for `invoices` as well — so a login invited for tickets
-cannot pay with the account's stored card from somewhere else.
+cannot pay with the account's stored card from somewhere else. The same goes
+for a service page: a login with `manageproducts` but not `invoices` does not
+see the choice of which stored card pays the service.
 
 A login that is not the account holder saves its **own** name and address on
 **My Profile**; the account keeps its name and the address its invoices go to.

@@ -12,6 +12,8 @@ sources:
   - app/Http/Controllers/Client/ServiceController.php
   - resources/views/admin/config/servers.blade.php
   - resources/views/admin/products/edit.blade.php
+  - modules/Servers/Panelica/resources/views/product-panel.blade.php
+  - resources/views/admin/clients/show.blade.php
   - lang/en/panelica.php
   - app/Services/ServerAccountSync.php
   - app/Services/Addons/AddonExecutionService.php
@@ -145,7 +147,8 @@ added to the reseller's account as its first website, and the username, password
 below.
 
 A reseller product with no plan is refused before anything is created: "A reseller product needs a Panelica plan:
-the panel gives a reseller its limits from its plan. Choose one in the product module settings."
+the panel gives a reseller its limits from its plan. Choose one in the product module settings." This is not
+retried: give the product a plan, then press **Create Account** on the service.
 
 ## Creating an account
 
@@ -304,8 +307,8 @@ last attempt failed. Mail settings and the DNS records a customer may need are d
 
 To bill an account that already exists on the panel, open the client, use **Add Service**, choose the Panelica
 server, leave **Create the account on the server now** unticked, and pick the account under **Link to an existing
-account**. The list shows the panel's customer accounts (role USER) and reseller accounts (role RESELLER), sorted by
-username; the panel's administrators are not listed. PNLCS stores the panel user
+account**. The list shows the panel's customer accounts (role USER) and reseller accounts (role RESELLER, marked
+*reseller*), sorted by username; the panel's administrators are not listed. PNLCS stores the panel user
 id and copies the username; from then on suspend, unsuspend, terminate, password and package changes and the
 customer's tools act on that account.
 
@@ -330,7 +333,7 @@ domain. Importing needs the permissions to edit clients and to manage services.
 | `"<domain>" is not a valid domain name. It needs a name and an extension, like example.com.` | The domain has no dot or invalid characters |
 | `The domain "<domain>" already exists on this server. Use a different domain, or remove it from the panel first.` | The domain is on the panel already |
 | `Managed plan could not be prepared on the panel; the account was not created.` | The panel refused to create or update the `pnlcs-p<id>` plan |
-| `A reseller product needs a Panelica plan: …` | A **Reseller Hosting** product with no plan; see [Reseller accounts](#reseller-accounts) |
+| `A reseller product needs a Panelica plan: …` | A **Reseller Hosting** product with no plan; see [Reseller accounts](#reseller-accounts). Not retried |
 | `Account creation failed: <panel message>` | The panel refused the account |
 | `Domain creation failed (account rolled back): <panel message>` | The panel refused the domain; the account was deleted |
 | `App installation failed (account rolled back): <reason>` | The app could not be installed; the account was deleted |

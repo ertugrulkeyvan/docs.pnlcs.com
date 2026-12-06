@@ -307,8 +307,9 @@ outage never blocks an order.
 
 A product can keep its own **Suspend after (days overdue)** and
 **Terminate after (days suspended)** on its edit page; empty, these general
-values apply. A product's own termination days apply even while the switch
-above is off.
+values apply. A product set to `-1` days is never suspended and its customers
+get no suspension email. A product's own termination days apply even while the
+switch above is off.
 
 Preview what would be terminated with `php artisan pnlcs:auto-terminate --dry-run`.
 ➡️ [The billing lifecycle](../concepts/billing-lifecycle.md#overdue-suspend-terminate)

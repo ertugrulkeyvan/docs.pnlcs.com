@@ -48,7 +48,8 @@ listed, no domain is free.
 Open the client → **Services** tab → **Add Service**. Leave the options empty
 for a billing-only record; on a Panelica, Plesk or Proxmox server, use **Link to an
 existing account** to attach the account, subscription or virtual server that already runs
-there (PNLCS then bills *and* manages it); or tick **Create the account on the
+there (PNLCS then bills *and* manages it; Panelica reseller accounts are
+marked *reseller* in that list); or tick **Create the account on the
 server now** to provision a brand-new one.
 
 To bring in many accounts at once, use **Sync accounts** next to a Panelica or

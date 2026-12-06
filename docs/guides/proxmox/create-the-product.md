@@ -1,7 +1,7 @@
 ---
 sources:
   - resources/views/admin/products/create.blade.php
-  - resources/views/admin/products/partials/proxmox.blade.php
+  - modules/Servers/Proxmox/resources/views/product-panel.blade.php
   - resources/views/client/cart/configure.blade.php
   - app/Http/Controllers/Client/CartController.php
   - modules/Servers/Proxmox/ProxmoxPlan.php

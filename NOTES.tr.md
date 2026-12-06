@@ -49,6 +49,8 @@ workflow ayarı) sormadan `main`'e gider (kullanıcı, 2026-10-22); büyük değ
 
 2026-12-03: PNLCS 1.35.0'a (ba09176b) eşitlendi; 3 yeni upstream sayfası menüye girdi ve koda göre yeniden yazıldı: `guides/product-feed.md` (Setup → Add-ons), `developer/modules-platform.md` ve `developer/modules-migration.md` (upstream çok şeyi olmuş gibi anlatıyordu: bugün yalnız sunucu modüllerinin server/product kapsamı çalışıyor, hiçbir yerleşik modül kullanmıyor). 50 eskimiş sayfa kontrol edildi, ~25'i düzeltildi: hizmete özel kart (`guides/payment-gateways.md#a-card-for-each-service`), birleşik proforma e-postası, kapalı registrar artık kayıt yapmaz (transfer ise aktif görünür, bildirim yok), varsayılan registrar boş, Panelica bayi hesabı (`modules/panelica.md#reseller-accounts`), IPv4 iptali, modül anahtarı tür yetkisi, Setup → Module platform, module:* komutları. `checked` = ba09176b.
 
+2026-12-06: PR #17 eşitlemesi + issue #18'deki 54 sayfa PNLCS d9db1821'e göre kontrol edildi, ~34 sayfa düzeltildi: ürün askıya alınmasın (-1), ödeme anında askıdan çıkarma, kapalı registrar'a ödenmiş transfer artık bekletiliyor (Retry yok, elle başlat), varsayılan registrar artık Domain Registrars sayfasında (`guides/sell-domains.md#the-default-registrar`), personel talep eklerini görür ve dosya ekler, hizmet kartı seçimi `invoices` yetkisi ister, sayfa diline göre sayı biçimi, Product Feed 422 JSON, Proxmox/HestiaCP/Panelica modül platformunda (`developer/modules-platform.md` dinamik seçenekler + standart sunucu alanları), Clients menü adları. `checked` = d9db1821.
+
 ## Önizleme
 
 ```bash

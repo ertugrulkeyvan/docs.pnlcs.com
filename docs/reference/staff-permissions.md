@@ -114,8 +114,8 @@ permission.
 | Permission | Opens |
 |---|---|
 | `list_tickets` | The ticket list (`/admin/tickets`). The **Support** dashboard widget and the open-tickets count. API: ticket reads |
-| `view_tickets` | A ticket's page. Ticket results in the search |
-| `reply_tickets` | Opening a ticket for a client, replying, and adding or deleting staff notes on a ticket. API: ticket calls with `reply` or `openticket` in the name, except `updateticketreply` and `deleteticketreply` |
+| `view_tickets` | A ticket's page, and downloading the files attached to its messages. Ticket results in the search |
+| `reply_tickets` | Opening a ticket for a client, replying (both can carry one attached file), and adding or deleting staff notes on a ticket. API: ticket calls with `reply` or `openticket` in the name, except `updateticketreply` and `deleteticketreply` |
 | `manage_tickets` | Changing a ticket's status, department, priority and assigned staff (the options panel); deleting tickets, one at a time or in bulk. API: other ticket writes and deletes, `updateticketreply` and `deleteticketreply` included |
 
 ## Configuration
@@ -128,7 +128,7 @@ permission.
 | `manage_tax` | **Tax Rules** |
 | `manage_servers` | **Servers** (with their test, the Proxmox image list, the Proxmox **Capacity** page and **Sync accounts**; importing accounts there as services also needs `edit_clients` and `manage_services`), **Server Groups**, **Live Servers** and signing in to a server's panel from there, **Domain Pricing** (with its CSV export and import and bulk delete), **SSL Modules** (their settings, connection test and on/off switch), and the Panelica partner account and install link on the **Panelica Licenses** page. API: `getservers`, `createorupdatetld` |
 | `manage_gateways` | **Payment Gateways** and their settings |
-| `manage_registrars` | **Domain Registrars**: settings, connection test, the balance check, syncing prices and adding the registrar's TLDs to Domain Pricing. The **Registrar balance** dashboard widget. API: `getregistrars` |
+| `manage_registrars` | **Domain Registrars**: the **Default registrar**, settings, connection test, the balance check, syncing prices and adding the registrar's TLDs to Domain Pricing. The **Registrar balance** dashboard widget. API: `getregistrars` |
 | `manage_promotions` | **Promotions** (promo codes). API: `getpromotions` |
 | `manage_email_templates` | **Email Templates** (editing and resetting) and **Mass Email** to clients. API: `getemailtemplates`, `sendemail`, `sendadminemail` |
 | `manage_ticket_config` | **Ticket Departments**, **Ticket Statuses** (and the auto-close setting), **Predefined Replies**, ticket escalation rules and the **Ticket Spam Filter** |

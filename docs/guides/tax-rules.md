@@ -8,6 +8,7 @@ sources:
   - resources/views/admin/config/tax.blade.php
   - app/Support/TaxNotice.php
   - resources/views/admin/products/invoice-items.blade.php
+  - resources/views/admin/invoices/create.blade.php
 ---
 
 # Tax Rules
@@ -80,7 +81,10 @@ accounts for.
 
 On a new invoice (**Add New → New Invoice**), each line has its own tax rule.
 PNLCS offers the rates of the customer's group with the default first; a line
-at 0% or with no rate is untaxed. Editing a line later also offers the
+at 0% or with no rate is untaxed. The rates of your
+catalogue items (below) are offered as well, so picking
+an item puts its own rate on the line, even for a customer in another country.
+Editing a line later also offers the
 customer's tax rules, not a free percentage.
 
 The items under **Setup → Invoice items** (goods and services you bill on

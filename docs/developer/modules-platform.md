@@ -7,8 +7,11 @@ sources:
   - app/Contracts/ModuleClientAreaInterface.php
   - app/Contracts/ModuleLifecycleInterface.php
   - app/Contracts/ModuleProductPanelInterface.php
+  - app/Contracts/ModuleOptionSourceInterface.php
+  - app/Contracts/ModuleServerFormInterface.php
   - app/Support/Module/
   - app/Services/Module/ModuleConfigService.php
+  - app/Services/Module/ModuleOptionsResolver.php
   - app/Services/Module/ModuleRegistry.php
   - app/Services/Module/ModuleChecker.php
   - app/Services/Module/ModulePlatformReport.php
@@ -28,6 +31,10 @@ sources:
   - resources/views/admin/config/servers.blade.php
   - resources/views/admin/config/module-platform.blade.php
   - resources/views/admin/products/edit.blade.php
+  - resources/views/admin/products/create.blade.php
+  - modules/Servers/Proxmox/ProxmoxModule.php
+  - modules/Servers/Panelica/PanelicaModule.php
+  - modules/Servers/HestiaCP/HestiaCPModule.php
   - database/migrations/2026_12_01_000001_create_module_credentials_table.php
   - database/migrations/2026_12_01_000002_add_lease_to_module_queue_table.php
   - tests/Fixtures/AcmeCloud/AcmeCloudModule.php
@@ -48,9 +55,11 @@ interfaces keeps working exactly as before (the "legacy path").
 
 **What works today.** The platform is wired up for **server modules** only:
 their **server** settings (on **Setup → Servers**) and their **product**
-settings (on the product's edit page). The other scopes and some interface
-methods are already defined and checked by `module:check`, but nothing in
-PNLCS reads them yet; each section below says which.
+settings (on the new product form and the product's edit page). The other
+scopes and some interface methods are already defined and checked by
+`module:check`, but nothing in PNLCS reads them yet; each section below says
+which. The built-in **Proxmox VE**, **Panelica** and **HestiaCP** modules use
+the platform.
 
 The fictional reference module is `tests/Fixtures/AcmeCloud/AcmeCloudModule.php`;
 it implements every interface below and is used by the conformance test.
@@ -81,6 +90,8 @@ All interfaces are in `app/Contracts/`.
 | `ModuleClientAreaInterface` | `clientAreaPanel(Service)` | Yes: the section on the customer's service page |
 | `ModuleLifecycleInterface` | `install()`, `upgrade(string $fromVersion)`, `uninstall(bool $keepData)` | Not called yet |
 | `ModuleProductPanelInterface` | `productPanel(Product)`, `productPanelAppliesTo(string $serverType)`, `validateProductPanel(array $input, ?Product)`, `saveProductPanel(Product, array $input)` | Yes, on the product's edit page |
+| `ModuleOptionSourceInterface` | `optionSources(): array` (a list of method names) | Yes: the only methods a field's `options_source` may name ([Dynamic options](#dynamic-options)) |
+| `ModuleServerFormInterface` | `serverFormProfile(): array` | Yes: which standard fields the server form shows for the module's type ([The standard server fields](#the-standard-server-fields)) |
 
 Without `ModuleAdminPanelInterface` / `ModuleClientAreaInterface`, PNLCS still
 looks for methods of the same names, as described in
@@ -105,8 +116,9 @@ a list of fields (an image picker, plans read live from the panel) implements
 - Cards appear on the edit page only, not on the **new product** form, and are
   saved only when an existing product is saved.
 
-No built-in module implements this interface yet: the Panelica and Proxmox
-cards on the product form are still part of the core.
+The Proxmox VE and Panelica product cards are built this way, in their
+modules. The Panelica card applies to Panelica products and also to products
+with no module or the **Custom** module.
 
 The interface for each module type stays the same: `ServerModuleInterface`,
 `GatewayModuleInterface`, `RegistrarModuleInterface`, `SslModuleInterface`,
@@ -144,18 +156,17 @@ which includes the fallback above.
 module's name on the **Add server** and edit forms under **Setup → Servers**,
 shown when that **Server Type** is chosen. Product fields: in a card
 titled with the module's name and *Module settings* on the product's edit
-page, shown when that **Server module** is chosen (not for SSL products).
-The **new product** form does not show them yet, and it still checks
-`required` product fields: a module with a required product field makes the
-new product form refuse to save for that module. Keep product fields optional,
-or give them a default the module can live with, until that changes.
+page, shown when that **Server module** is chosen (not for SSL products). The
+**new product** form shows the same card for the chosen module, so a
+`required` product field can be filled in when the product is created; the
+cards of other modules are not sent.
 
 ## Schema fields
 
 ```php
 [
     'name' => 'limits.quota_bytes',   // letters, digits, _ . -, at most 64 characters
-    'label' => __('acmecloud::fields.quota'),
+    'label' => 'acmecloud::fields.quota',  // a translation key or plain text
     'type' => 'bytes',
     'default' => null,
     'required' => true,
@@ -175,14 +186,19 @@ Types: `text`, `textarea`, `int`, `integer`, `bool`, `boolean`, `select`,
 `url`, `email`, `date` and `select` are checked as such. A schema may declare
 at most 64 fields, and names must be unique.
 
-- **Labels are printed as given.** Pass translated text (`__('…')`), not a
-  translation key.
-- `group` and `options_source` are accepted but not used yet: fields are not
-  grouped, and options come only from `options`.
+- **Labels and descriptions are translated.** PNLCS passes `label` and
+  `description` through `__()` when it draws the field, so you can give a
+  translation key (`'acmecloud::fields.quota'`) or plain text, which is shown
+  unchanged. Option labels and the `placeholder` are printed as given.
+- `group` is accepted but not used yet: fields are not grouped.
+- `options_source` names a method of the module that returns the options; see
+  [Dynamic options](#dynamic-options).
 - `visible_if` decides whether a field is validated and stored, judged against
   the stored values and the fields before it; the form does not hide the
   field.
-- `read_only` makes the input read-only on the form only.
+- `read_only` shows the field read-only (a disabled checkbox or select) and
+  never takes its value from the form: whatever is posted for it is ignored
+  and the stored value stays. On a new record nothing is stored for it.
 - Fields are sorted by `order`, then by their place in the list.
 
 On save PNLCS validates the form, keeps only the declared fields and converts
@@ -197,6 +213,45 @@ flat key `limits.quota_bytes`.
 **Required fields.** A required field the form did not send at all is
 satisfied by a stored value; one the form sent empty is an attempt to clear it
 and is refused. An optional field sent empty is stored as empty.
+
+### Dynamic options
+
+A `select` or `multiselect` field can take its options from the module, for
+example plans or regions read live from the panel:
+
+```php
+class AcmeCloudModule extends AbstractServerModule implements
+    ModuleConfigProviderInterface, ModuleOptionSourceInterface
+{
+    public function optionSources(): array
+    {
+        return ['listRegions'];
+    }
+
+    public function listRegions(): array
+    {
+        return ['eu' => 'Europe', 'us' => 'United States'];
+    }
+}
+
+// in configSchema()
+['name' => 'region', 'label' => 'Region', 'type' => 'select', 'options_source' => 'listRegions']
+```
+
+- The method must be listed by `optionSources()`, and must be public, not
+  static and take no required arguments. Otherwise PNLCS does not call it,
+  logs a warning and keeps the field's static `options`.
+- It returns `[value => label]`. Empty values and labels are dropped, and at
+  most 200 options are kept. They are added to the field's static `options`.
+- PNLCS calls it when it draws the form and again when it validates, so the
+  value saved must be in the list. The answer is cached for 5 minutes for each
+  module and scope; an empty answer, or an exception, is cached for 30
+  seconds and the static options stay.
+- The value already stored is always added to the list, so a value the panel
+  no longer returns is not lost.
+- A `select` whose list is empty (the panel cannot be reached and there are no
+  static options) accepts any value instead of refusing every save.
+- Artisan commands, `module:check` among them, never call it.
 
 A schema that does not pass these checks is not used: PNLCS logs
 `Module config schema is invalid` and the module stays on its legacy form.
@@ -238,13 +293,48 @@ values are stored encrypted; `username` is not, so do not map a secret to it.
 - `kind` `none` means "no platform credentials": the module keeps the usual
   credential checks of the server form. Any other kind replaces them.
 - Keys: letters, digits, `_ . -`, at most 32 characters.
+- The heading `label` and the field labels are passed through `__()`, like
+  schema labels.
+- A `credentialRequirement()` that throws, or returns something invalid, is
+  logged (`Module credential declaration is invalid`) and treated like `none`:
+  the usual credential checks of the server form apply.
 
 Read a stored field with
 `app(\App\Support\Module\ModuleCredentialStore::class)->get('server', $server->id, 'acmecloud', 'signing_secret')`,
 and a mapped one from the server record (`$server->password`).
 
+When a server is deleted, its rows in `module_credentials` are deleted with
+it.
+
 PNLCS never writes a stored secret back into a form. It does not filter your
 module's own log lines or messages, so keep secrets out of them.
+
+### The standard server fields
+
+The server form always has the standard **Username**, **Password**/**API
+Key**, **Access Hash** and nameserver fields. A module that implements
+`ModuleServerFormInterface` says which of them its type uses:
+
+```php
+public function serverFormProfile(): array
+{
+    return [
+        'username' => false,          // show the Username field
+        'access_hash' => false,       // show the Access Hash field
+        'nameservers' => false,       // show the nameserver fields
+        'password_label' => 'API Key',
+        'password_placeholder' => 'From AcmeCloud → API',
+        'hint' => 'Create the key under <strong>API</strong>.',  // HTML, at the top of the Add server form
+        'port' => 443,                // filled in when the type is chosen
+    ];
+}
+```
+
+The profile replaces the built-in defaults for that type, it is not merged
+with them: give every key your type needs. The **Username** field is shown
+only with `'username' => true`, and **Access Hash** keeps no label of its own
+(there is no key for one). A profile that throws is ignored. No built-in
+module implements this interface yet.
 
 ## Results and retries
 
