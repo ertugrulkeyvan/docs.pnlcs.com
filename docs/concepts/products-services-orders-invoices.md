@@ -78,6 +78,18 @@ its own, and becomes active when that order is accepted (usually by paying
 the invoice); see
 [Product addons](../guides/promotions-and-addons.md#how-addons-are-sold-and-billed).
 
+In the EU a consumer can withdraw from a distance contract within 14 days, and
+for contracts concluded from 19 June 2026 the seller must offer an online way
+to do it (Directive (EU) 2023/2673). With **Online withdrawal for consumers**
+on (Settings → General → Terms and Privacy, off by default), a private customer sees
+"withdraw from the contract here" in the client area for 14 days from each
+order, until midnight of the fourteenth day. A page names the order and what
+it covers; confirming records when and from which IP address the withdrawal
+arrived, opens a high-priority ticket for staff, and emails the customer at
+once with the date and time (the **Withdrawal Received** template, which
+cannot be switched off). Nothing is closed or refunded by itself: staff decide
+what the withdrawal covers and act on the ticket.
+
 Order statuses:
 
 | Status | Meaning |
@@ -90,6 +102,11 @@ Order statuses:
 A cancelled or fraud order can be put back with **Set back to Pending** on the
 order's page: its cancelled invoice is reopened (what was paid on it is owed
 again), and services that the fraud verdict suspended are switched back on.
+
+Cancelling an order closes its invoice only when it is not paid in full. A
+paid invoice stays paid, and the money is owed back: staff are told by email
+and through the `order.refund_due` notification event, and the order page says
+how much is owed until the refund is recorded on the invoice.
 
 ## Invoice — the bill
 
