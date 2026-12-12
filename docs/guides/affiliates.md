@@ -11,6 +11,7 @@ sources:
   - resources/views/admin/affiliates/show.blade.php
   - resources/views/client/affiliate/index.blade.php
   - modules/Reports/AffiliatesOverviewReport.php
+  - app/Services/PaymentFeeService.php
 ---
 
 # Affiliates
@@ -73,6 +74,8 @@ Commission is added when an invoice of a referred customer is **paid**.
   tax, the tax inside each line is left out too. Neither are *Add Funds* lines or payments that settle
   several invoices at once (each of those invoices earns its own commission
   when it is settled).
+  A [payment fee](payment-gateways.md#payment-fees) a gateway adds to the invoice is a
+  line like any other and is counted.
 - **New sale or renewal:** the invoice of an order earns the affiliate's
   **Commission Amount**. Any other invoice (renewals and invoices you raise
   by hand) earns the **Renewal commission** when one is set.

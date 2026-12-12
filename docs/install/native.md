@@ -1,6 +1,8 @@
 ---
 sources:
   - app/Http/Controllers/InstallController.php
+  - install.sh
+  - database/seeders/EmailTemplateSeeder.php
   - package.json
   - composer.json
 vars:
@@ -12,27 +14,37 @@ vars:
 
 ## One command
 
-On a fresh Ubuntu 22.04 or 24.04, Debian 12 or 13, AlmaLinux 9 or Rocky Linux
-9 server, one command does the server work of this page (everything but
-HTTPS, and the administrator account you create in the wizard):
+On a fresh Ubuntu 22.04 or newer, Debian 12 or newer, or AlmaLinux, Rocky
+Linux or CentOS Stream 9 or newer server, one command does the server work of
+this page (everything but HTTPS, and the administrator account you create in
+the wizard):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Panelica/pnlcs/main/install.sh | sudo bash -s -- --domain billing.example.com
 ```
 
-It installs nginx, PHP 8.4 and MySQL or MariaDB, downloads the latest release
+It installs nginx, PHP 8.4 or newer and MySQL or MariaDB, downloads the latest release
 and checks its signature against the PNLCS release key, creates the database,
-and sets up nginx, the scheduler, the firewall and (on AlmaLinux and Rocky)
-SELinux. It ends by printing the address of the install wizard, where you
+and sets up nginx, the scheduler, the firewall and (on AlmaLinux and Rocky,
+where it is enforcing) SELinux. It ends by printing the address of the install wizard, where you
 create your administrator account. Leave out `--domain` to use the server's IP
 address.
 
 - It stops before changing anything if `/var/www/pnlcs`, the database or the
-  nginx site already exists: it never touches an installation.
+  nginx site already exists, or if another program is using port 80: it never
+  touches an installation.
+- On Ubuntu and Debian it installs the newest PHP the system itself packages,
+  as long as that is 8.4 or newer, and only adds the ondrej PPA (Ubuntu) or
+  the sury repository (Debian) when the system has nothing new enough; from
+  those it installs PHP 8.4. On AlmaLinux, Rocky Linux and CentOS Stream PHP
+  8.4 always comes from the Remi repository. A system older than Ubuntu 22.04,
+  Debian 12 or AlmaLinux/Rocky 9 is refused by name, so you see why instead of
+  a failure halfway through.
 - The database password is in `/root/pnlcs-install.txt` (readable by root
   only), the full log in `/var/log/pnlcs-install.log`.
-- `--db-password` (with `--db-name`, `--db-user`, `--db-host`) uses a database
-  you created instead of installing a database server; `--version` installs
+- `--db-password` (with `--db-name`, `--db-user`, `--db-host`, `--db-port`)
+  uses a database and user you created instead of installing a database
+  server; `--dir` installs into another directory; `--version` installs
   another release; `--help` lists every option.
 - HTTPS is not set up for you: follow [step 15](#15-turn-on-https) once the
   domain points at the server.
@@ -49,12 +61,14 @@ administrator:
 | AlmaLinux 9 | 8.4 (Remi) | MySQL 8.0 | installed with SELinux enforcing (no denials), wizard completed, scheduler runs |
 | Rocky Linux 9 | 8.4 (Remi) | MySQL 8.0 | installed with SELinux enforcing (no denials), wizard completed, scheduler runs |
 
+Newer releases of these systems are accepted too. On Ubuntu and Debian the installer installs the newest PHP the system itself packages, as long as that is 8.4 or newer. On Ubuntu 26.04 LTS that is PHP 8.5 with MySQL 8.4, straight from Ubuntu, with no third-party repository; Ubuntu 22.04 and 24.04 (PHP 8.1 and 8.3) and Debian 12 (8.2) carry nothing new enough and keep taking PHP 8.4 from the ondrej PPA or the sury repository. On AlmaLinux, Rocky Linux and CentOS Stream, 9 or newer, PHP 8.4 comes from Remi. The table above lists the systems the commands were run on, not the only ones that work.
+
 The rest of this page is the same installation done by hand.
 
 ## Step by step
 
-A plain Laravel installation: PHP-FPM 8.4, MySQL or MariaDB, and Nginx. Every
-command below was run, in this order, on freshly created servers:
+A plain Laravel installation: PHP-FPM 8.4 or newer, MySQL or MariaDB, and
+Nginx. Every command below was run, in this order, on freshly created servers:
 
 | System | PHP | Database | Result |
 |---|---|---|---|
@@ -89,9 +103,17 @@ address. Replace both with your own.
 
 ## 0. Prepare the server
 
-Skip this if PHP 8.4, a database, Node and Composer are already installed (a
-control panel such as Panelica gives you all of them — see
+Skip this if PHP 8.4 or newer, a database, Node and Composer are already
+installed (a control panel such as Panelica gives you all of them — see
 [Installing inside a hosting-panel account](hosting-panel.md)).
+
+If your system packages PHP 8.4 or newer itself — Debian 13 has 8.4, Ubuntu
+26.04 has 8.5 — use its own packages and skip the extra repository: the
+commands below are the same with the version number changed (`php8.5-fpm`
+instead of `php8.4-fpm`, and so on). The same number is then part of the
+PHP-FPM socket and service names used later on this page. If `apt` says it
+cannot find the `imap` package, leave it out, as on Debian 13 below: it is
+optional.
 
 **Ubuntu 24.04**
 
@@ -170,7 +192,7 @@ sudo systemctl enable --now php-fpm mysqld nginx
 **Check what you have:**
 
 ```bash
-php -v          # PHP 8.4.x — 8.3 will 500 at runtime
+php -v          # PHP 8.4.x or newer — 8.3 will 500 at runtime
 php -m | grep -E '^(bcmath|curl|dom|fileinfo|gd|intl|mbstring|openssl|pdo_mysql|tokenizer|xml|zip)$' | wc -l   # 12
 mysql --version # MySQL 8.0 / MariaDB 10.6 or newer
 node -v         # v20.19+ or v22.12+
@@ -298,7 +320,7 @@ output shows.
 
 The wizard's seeding provides what an installation starts with: four
 starter currencies (USD, EUR, GBP, TRY), VAT rules for European countries,
-ticket departments and statuses, 33 email templates, 30 languages, domain
+ticket departments and statuses, 38 email templates, 30 languages, domain
 pricing and default homepage sections. The knowledge base articles arrive
 with the migrations in this step, and the interface texts ship in `lang/`,
 so neither depends on the seeder.
@@ -425,7 +447,7 @@ curl -sI http://example.com/.env | head -1         # 403 or 404 — never 200
 ```
 
 Using Apache or Caddy instead? The same rule applies: document root =
-`public/`, PHP handled by PHP-FPM 8.4, and every request that is not a file
+`public/`, PHP handled by PHP-FPM 8.4 or newer, and every request that is not a file
 rewritten to `index.php`.
 
 ## 12. Run the install wizard
@@ -434,10 +456,10 @@ Open **http://example.com/install** in your browser. The wizard walks
 through:
 
 The language switch at the top of the wizard offers English, Türkçe,
-Deutsch, Polski and 中文; the language you pick there is also preselected as
+Deutsch, Polski and 简体中文; the language you pick there is also preselected as
 the default language on the last step.
 
-1. **Requirements** — PHP 8.4, every required extension, whether `storage/`
+1. **Requirements** — PHP 8.4 or newer, every required extension, whether `storage/`
    (with `framework/` and `logs/`), `bootstrap/cache/` and `.env` are
    writable, and whether `vendor/` and `public/build/` exist (steps 2 and 7).
    Everything must be green before **Continue** appears; a red line names

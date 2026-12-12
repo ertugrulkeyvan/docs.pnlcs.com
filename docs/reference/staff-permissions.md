@@ -25,7 +25,7 @@ Every staff permission a role can grant, and what each one opens: admin pages,
 buttons, dashboard widgets and API calls. How to create roles and staff
 accounts is in [Staff and roles](../guides/staff-and-roles.md).
 
-There are 46 permissions, in 10 groups. The role editor (**Setup → Admin
+There are 47 permissions, in 10 groups. The role editor (**Setup → Admin
 Roles**) shows each one as its key with spaces for the underscores
 (`list_clients` is **list clients**), under the group names below.
 
@@ -67,8 +67,8 @@ permission.
 | `list_clients` | The client list (`/admin/clients`) and its CSV export; the billing identity table and its CSV. The **Clients** dashboard widget. API: client reads, `getuserpermissions` |
 | `view_clients` | A client's page (`/admin/clients/{id}`), and downloading that client's personal data from it. Client results in the search. API: `validatelogin` |
 | `create_clients` | **Add New Client**, and its dashboard shortcut. API: client calls starting with `add` or `create`, except `addclientnote`, `addcontact` and `adduser` |
-| `edit_clients` | Editing a client; admin notes; adding a service or domain to a client by hand (and listing a server's accounts to pick one; creating the account on the server, or linking one already there, also needs `manage_services`); **Login as Client** and ending it; **Send card link**; **Mark as verified** (confirming a client's email address for them); **Setup → Client Groups**. API: other client writes, `addclientnote`, `addcontact`, `adduser`, `updateadminnotes`, `createssotoken`, `createclientinvite`, `updateuserpermissions`, `resetpassword` |
-| `delete_clients` | Deleting a client. API: client calls starting with `delete` |
+| `edit_clients` | Editing a client; admin notes; adding a service or domain to a client by hand (and listing a server's accounts to pick one; creating the account on the server, or linking one already there, also needs `manage_services`); **Login as Client** and ending it; adding, editing and deleting the client's contacts; **Invite link** (a link the customer uses to choose a password; nothing is emailed); **Send card link**; **Mark as verified** (confirming a client's email address for them); **Setup → Client Groups**. API: other client writes, `addclientnote`, `addcontact`, `adduser`, `updateadminnotes`, `createssotoken`, `createclientinvite`, `updateuserpermissions`, `resetpassword` |
+| `delete_clients` | Deleting a client, and **Merge into another client** while **Allow merging client accounts** is ticked on **Setup → General Settings** (off by default). API: client calls starting with `delete` |
 
 ## Orders
 
@@ -84,8 +84,8 @@ permission.
 |---|---|
 | `list_invoices` | The invoice list (`/admin/invoices`) and its CSV export. API: invoice reads |
 | `view_invoices` | An invoice's page and its PDF. Invoice results in the search |
-| `create_invoices` | **Create Invoice**, and invoicing selected items in bulk (`/admin/bulk/invoice`). The dashboard shortcut. API: invoice calls starting with `add` or `create`, except `addinvoicepayment`, `addtransaction` and `addcredit` |
-| `manage_invoices` | On an invoice: mark paid, **Charge now**, release a charge held for review, cancel, delete an unused proforma, refund, send, remind, and add, change or remove lines. Adding credit to a client (and the link on the client's page). **Payment Notifications** (approving or rejecting customers' transfer receipts). **Billable Items**. Bulk invoice actions. With the Bank payments add-on active: its **Bank payments** pages under Billing (transactions, the matching queue, approving, rejecting and assigning matches, learned payers, the log, reading the mailboxes now and importing a statement file). The unpaid-invoice and charge-review counts on the dashboard. API: other invoice writes and all invoice deletes, and `addinvoicepayment`, `addtransaction` and `addcredit` |
+| `create_invoices` | **Create Invoice** (with its list of the client's services, add-ons and domains to bill), **Generate due invoices now**, and invoicing selected items in bulk (`/admin/bulk/invoice`). The dashboard shortcut. API: invoice calls starting with `add` or `create`, except `addinvoicepayment`, `addtransaction` and `addcredit` |
+| `manage_invoices` | On an invoice: mark paid, **Charge now**, release a charge held for review, cancel, delete an unused proforma, refund, send, remind, change the due date of an invoice still to be paid, issue or delete a draft, and add, change or remove lines. Adding credit to a client (and the link on the client's page). **Payment Notifications** (approving or rejecting customers' transfer receipts). **Billable Items**. Bulk invoice actions. With the Bank payments add-on active: its **Bank payments** pages under Billing (transactions, the matching queue, approving, rejecting and assigning matches, learned payers, the log, reading the mailboxes now and importing a statement file). The unpaid-invoice and charge-review counts on the dashboard. API: other invoice writes and all invoice deletes, and `addinvoicepayment`, `addtransaction` and `addcredit` |
 
 ## Products
 
@@ -116,7 +116,8 @@ permission.
 | `list_tickets` | The ticket list (`/admin/tickets`). The **Support** dashboard widget and the open-tickets count. API: ticket reads |
 | `view_tickets` | A ticket's page, and downloading the files attached to its messages. Ticket results in the search |
 | `reply_tickets` | Opening a ticket for a client, replying (both can carry one attached file), and adding or deleting staff notes on a ticket. API: ticket calls with `reply` or `openticket` in the name, except `updateticketreply` and `deleteticketreply` |
-| `manage_tickets` | Changing a ticket's status, department, priority and assigned staff (the options panel); deleting tickets, one at a time or in bulk. API: other ticket writes and deletes, `updateticketreply` and `deleteticketreply` included |
+| `manage_tickets` | Changing a ticket's status, department, priority and assigned staff (the options panel); merging tickets and splitting replies into a new ticket; deleting tickets, one at a time or in bulk. API: other ticket writes and deletes, `updateticketreply` and `deleteticketreply` included |
+| `edit_ticket_messages` | On a ticket's page: editing its opening message, and editing or removing a single reply |
 
 ## Configuration
 
@@ -131,7 +132,7 @@ permission.
 | `manage_registrars` | **Domain Registrars**: the **Default registrar**, settings, connection test, the balance check, syncing prices and adding the registrar's TLDs to Domain Pricing. The **Registrar balance** dashboard widget. API: `getregistrars` |
 | `manage_promotions` | **Promotions** (promo codes). API: `getpromotions` |
 | `manage_email_templates` | **Email Templates** (editing and resetting) and **Mass Email** to clients. API: `getemailtemplates`, `sendemail`, `sendadminemail` |
-| `manage_ticket_config` | **Ticket Departments**, **Ticket Statuses** (and the auto-close setting), **Predefined Replies**, ticket escalation rules and the **Ticket Spam Filter** |
+| `manage_ticket_config` | **Ticket Departments**, **Ticket Statuses** (with the auto-close setting and **Show customers when staff edited or removed a message**), **Predefined Replies**, ticket escalation rules and the **Ticket Spam Filter** |
 | `manage_announcements` | **Announcements**. API: the announcement calls |
 | `manage_kb` | **Knowledge Base** (categories and articles), **Downloads** and **Network Issues** |
 | `manage_security` | **Banned IPs** and **Banned Emails**; also opens **System Database** and **PHP Info** (as `view_system` does). API: `addbannedip` |
@@ -142,7 +143,7 @@ permission.
 | Permission | Opens |
 |---|---|
 | `view_reports` | **Reports** (each report and its export) and **Transactions**. The **Billing** dashboard widget |
-| `manage_settings` | **General Settings** (with its test email and the invoice language templates), **Log Retention**, **Appearance** (themes, logo, favicon, colours, homepage sections, white-label, dark mode), **Custom Fields**, **Server modules** (switching server modules on and off), **Module platform**, the Bank payments add-on's **Mailboxes**, **Notification Channels**, **Automation Status**, **Languages** and the translation editor, and **Import WHMCS**. Settings pages in the search. API: `SystemApiController` writes not named elsewhere |
+| `manage_settings` | **General Settings** (with its test email and the invoice language templates), **Log Retention** (with the closed tickets' retention), **Appearance** (themes, logo, favicon, colours, homepage sections, white-label, dark mode), **Custom Fields**, **Server modules** (switching server modules on and off), **Module platform**, the Bank payments add-on's **Mailboxes**, **Notification Channels**, **Automation Status**, **Languages** and the translation editor, and **Import WHMCS**. Settings pages in the search. API: `SystemApiController` writes not named elsewhere |
 | `view_activity_log` | **Activity Log** and **System Logs** (with the gateway, module and email logs). The **Recent Activity** dashboard widget. API: `getactivitylog`, `logactivity`, `getemails` |
 | `view_system` | **System Database** and **PHP Info**. The **System Health** and **Automation** dashboard widgets. API: `SystemApiController` reads not named elsewhere |
 | `manage_updates` | **Setup → Updates**: checking for, preparing and applying PNLCS updates, choosing the channel, deciding conflicts. Replaces the application's own code, so keep it to people you would trust with the server |

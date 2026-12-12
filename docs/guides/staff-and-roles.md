@@ -19,7 +19,7 @@ sources:
 
 Give your team access without handing everyone every key. Each member of staff
 has an account, and each account has a **role**: a set of permissions chosen
-from 46.
+from 47.
 
 ## Create a role
 
@@ -35,6 +35,15 @@ from 46.
    including ones added in later versions. **manage updates** (applying a
    PNLCS update) is the one to think twice about: it replaces the
    application's own code.
+
+Two permissions that remove things for good are worth giving sparingly:
+**edit ticket messages** lets someone change or remove a single message on a
+ticket ([Support Desk](support.md#editing-or-removing-a-message)), and
+**delete clients** also allows merging two client accounts once that is
+switched on
+([Client Logins & Permissions](client-logins-and-permissions.md#merging-two-accounts)).
+A role that is not a full administrator has **edit ticket messages** only if
+you tick it.
 
 A role that still has staff on it cannot be deleted. You cannot edit your own
 role so that it loses **manage roles**, which would leave nobody able to fix

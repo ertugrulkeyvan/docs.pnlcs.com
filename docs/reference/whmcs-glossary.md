@@ -39,6 +39,7 @@ what PNLCS does not have. For moving your data, see
 | Invoice statuses | Draft, Unpaid, Paid, Cancelled, Refunded, Collections, Payment Pending, plus **Overdue** and **Partially Paid**, which are statuses of their own in PNLCS |
 | Order statuses | Pending, Active, Cancelled, Fraud. There is no screen to add your own |
 | Login as Client | **Login as Client** on the client's page ([details](../guides/client-logins-and-permissions.md#signing-a-customer-in-for-them)) |
+| Merge Clients | **Merge into another client** on the client's page, once **Allow merging client accounts** is ticked on **Setup → General Settings → Invoicing** (off by default). A merge cannot be undone |
 
 ## Top menu
 

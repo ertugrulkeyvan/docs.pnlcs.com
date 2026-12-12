@@ -58,12 +58,16 @@ PNLCS ships ready-made templates: sign-up and email verification, invoice
 created, payment confirmation, reminders and overdue notices, order
 confirmation, service welcome, suspension and termination, domain renewal,
 SSL certificates, ticket replies, failed automatic payments, a request to add
-a card, sign-in from a new device, confirmation codes and more. Manage them under **Setup → Email
-Templates**:
+a card, sign-in from a new device, confirmation codes, account invitations,
+renewal notices, credit notes, service termination notices and more. Manage
+them under **Setup → Email Templates**:
 
 - Each language has its own set; pick the language at the top of the page.
 - **Edit** a template to change its subject and text, or tick **Disabled** to
-  stop that email.
+  stop that email. Four emails are sent even when their template is
+  disabled: the password reset link, the email verification, the
+  confirmation code and the confirmation that an online withdrawal from an
+  order was received.
 - **Send a copy to** on a template blind-copies that one email to the
   addresses you enter (comma-separated), on top of the shop-wide copy
   address above. An address in both gets one copy, and an address the email
@@ -79,6 +83,13 @@ Every subject is sent with your company name in front, for example
 template subjects. A subject that already starts or ends with the name is not
 given a second copy. Which name is used is set in
 [White-label](themes-and-branding.md#white-label).
+
+## The welcome email waits for a confirmed address
+
+While **Email Verification** is on (the default), a customer who signs up
+gets the confirmation email first. The welcome email is sent once they
+confirm the address. See
+[Sign-in settings](client-logins-and-permissions.md#sign-in-settings).
 
 ## What was sent
 

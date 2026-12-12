@@ -9,6 +9,10 @@ sources:
   - app/Services/Module/ModuleChecker.php
   - app/Services/Module/ModulePlatformReport.php
   - app/Services/UnsuspendOnPaymentService.php
+  - app/Services/InvoiceGenerationService.php
+  - app/Services/ClosedTicketPruner.php
+  - app/Services/TorExitList.php
+  - app/Services/Module/ModuleUsage.php
 ---
 
 # Artisan Commands
@@ -38,7 +42,8 @@ nothing.
 
 | Command | What it does | Options |
 |---|---|---|
-| `pnlcs:generate-invoices` | Raises invoices for services, addons and domains due within the next billing period | none |
+| `pnlcs:generate-invoices` | Raises invoices for services, addons and domains due within the next billing period. Does nothing while another invoice run is under way | none |
+| `pnlcs:renewal-notice` | Emails each customer what the next billing day will invoice. Acts only on the **Renewal notice day**, once a month, and needs a consolidated billing day | `--dry-run` lists what would be sent, on any day; `--force` sends even when today is not the notice day or the notice already went out this month |
 | `pnlcs:mark-overdue` | Marks unpaid invoices past their due date as overdue | none |
 | `pnlcs:auto-charge` | Charges stored cards for invoices that are due | `--limit=` how many cards one run may charge (default 1000); `--dry-run`; `--rescue` only finishes charges a killed run left halfway, and collects no new invoices |
 | `pnlcs:apply-late-fees` | Adds late fees to overdue invoices | none |
@@ -47,6 +52,7 @@ nothing.
 | `pnlcs:cc-expiry-alerts` | Tells customers their stored card is about to expire | none |
 | `pnlcs:detach-payment-methods` | Asks the gateway to forget cards customers removed | none |
 | `pnlcs:currency-update` | Updates exchange rates against the default currency | `--force` runs even while the daily rate update is switched off |
+| `pnlcs:tax-rates-update` | Updates the standard VAT rate of the EU countries in the tax rules; the shop's own country is reported, never changed. Does nothing while the update is switched off on **Setup → Tax Rules**, the default | `--force` runs even while it is switched off; `--dry-run` shows the differences and writes nothing |
 
 ## Services
 
@@ -54,9 +60,9 @@ nothing.
 |---|---|---|
 | `pnlcs:process-cancellations` | Carries out cancellations due at the end of the billing period | none |
 | `pnlcs:auto-suspend` | Suspends services with overdue invoices, after the general or the product's own days; skips products set to never suspend (`-1`) | `--dry-run` |
-| `pnlcs:auto-terminate` | Terminates services that have stayed suspended over an unpaid invoice | `--dry-run` |
+| `pnlcs:auto-terminate` | Terminates services that have stayed suspended over an unpaid invoice. For a product with notice days it first emails the customer the date the service ends | `--dry-run` |
 | `pnlcs:module-queue` | Retries server actions that failed (create, suspend, unsuspend, terminate, renew). Two runs at once never retry the same entry | `--id=` retries one queue entry now |
-| `pnlcs:usage-polling` | Reads disk and bandwidth use from the servers into the active services | none |
+| `pnlcs:usage-polling` | Reads disk and bandwidth use from the servers into the active services; a module that declares its own usage metrics is asked for them service by service | none |
 | `pnlcs:proxmox-tasks` | Moves on Proxmox reinstalls, restores and rollbacks that are under way | none |
 | `pnlcs:proxmox-capacity` | Warns staff when a Proxmox node has given out more of its memory or disk than the server's capacity alert line | none |
 | `pnlcs:panelica-licenses` | Finds servers installed with a Panelica license link, buys their licenses and reads bought ones back | `--service=` checks one service now |
@@ -67,7 +73,8 @@ nothing.
 | Command | What it does | Options |
 |---|---|---|
 | `pnlcs:domain-sync` | Reads expiry, status and nameservers from the registrars, and fills a missing registration date. Each run checks one batch (**Domains per sync run**, default 100), the longest unchecked first, and a domain at most once a day. A due date that was the same as the old expiry date moves with a corrected expiry; one set apart from it stays | `--domain=` one domain name; `--dry-run` reports what would change |
-| `pnlcs:domain-renewal-reminders` | Warns customers before their domains expire, and again during the grace period | `--dry-run` lists what would be sent |
+| `pnlcs:domain-renewal-reminders` | Warns customers before their domains expire, and again during the grace period. Does nothing while the reminders are switched off on **Setup → General Settings → Domains** | `--dry-run` lists what would be sent |
+| `pnlcs:included-domains` | Renews at the registrar the domains a product renews free, 14 days before they are due, and gives a domain its list price back once its service no longer qualifies | `--dry-run` |
 | `pnlcs:registrar-balance` | Warns when the registrar balance falls to the floor you set | `--force` sends the warning even if one went out today |
 | `pnlcs:ssl-expiry-check` | Emails about certificates about to expire | none |
 | `pnlcs:ssl-status-poll` | Asks the certificate authorities about pending SSL orders | none |
@@ -79,7 +86,9 @@ nothing.
 | `pnlcs:mail-import` | Turns mail in the support mailboxes (IMAP or POP3) into tickets | `--department=` one department, by ID |
 | `pnlcs:ticket-escalation` | Applies the ticket escalation rules | none |
 | `pnlcs:ticket-auto-close` | Closes tickets left inactive in a status that closes automatically | `--dry-run` |
-| `pnlcs:prune-logs` | Deletes old rows from the log and history tables, by the retention settings | `--dry-run`; `--table=` one table only |
+| `pnlcs:prune-logs` | Deletes old rows from the log and history tables, by the retention settings, and old closed tickets or their attachments when that retention is set | `--dry-run`; `--table=` one table only (`tickets` for the closed tickets) |
+| `pnlcs:tor-exit-list` | Downloads the Tor Project's list of exit addresses, used while **Setup → General Settings → Security** refuses sign-ups from the Tor network. A failed download keeps the previous list | none |
+| `pnlcs:send-client-invites` | Mails the first login invitation to active client accounts that have no login, such as accounts brought in from another system. Without `--send` it only lists them. An account with an invitation still open is skipped | `--admin=` username of the staff member the invitations come from (required); `--client=` only this client ID (repeatable); `--resend` also accounts whose invitation is still open (the old link stops working); `--send` sends the mail |
 | `pnlcs:db-backup` | Dumps the database to a gzip file and removes the oldest ([Backups](../install/backups.md)) | `--dir=` target folder (default `storage/app/backups/db`); `--retention=` how many to keep (default: the backup retention setting, else 7); `--php` dumps over PHP's own connection even when `mysqldump` is installed |
 
 ## Repairs after an upgrade

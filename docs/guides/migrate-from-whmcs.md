@@ -11,6 +11,7 @@ sources:
   - modules/Servers/Plesk/PleskModule.php
   - app/Services/ServerAccountSync.php
   - app/Models/Client.php
+  - app/Console/Commands/SendClientInvitesCommand.php
 ---
 
 # Migrate from WHMCS
@@ -130,6 +131,11 @@ Import in this order:
   domain alone.
 - **Passwords:** hosting account passwords live on the control panel, not in
   PNLCS — moving billing doesn't disturb live sites.
+- **Accounts without a login:** the importer gives every client a login. An
+  account brought in another way that has none can be given its first login
+  with **Invite link** on the client's page, or by email for all of them with
+  `php artisan pnlcs:send-client-invites`
+  ([Client logins](client-logins-and-permissions.md#first-logins-for-accounts-without-one)).
 - **Hooks:** many WHMCS hook names keep working, but the parameters are
   PNLCS objects and some hooks are not there; see
   [Hooks](../developer/hooks.md) for the differences.

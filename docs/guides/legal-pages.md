@@ -12,6 +12,7 @@ sources:
   - app/Http/Controllers/Admin/BulkActionController.php
   - app/Services/PersonalDataExport.php
   - app/Support/Tracking.php
+  - app/Support/LegalDocuments.php
 ---
 
 # Legal Pages and Consent
@@ -51,7 +52,9 @@ Turkish only; English readers of the first three get a short English note
 above it pointing to the matching English document.
 
 The other documents exist in English and Turkish. A visitor using Turkish
-reads the Turkish text; every other language gets English. Each document ends
+reads the Turkish text; every other language gets English, unless the active
+theme publishes the documents in that language
+([below](#more-languages-through-a-theme)). Each document ends
 with its **effective date**, your company name and email address.
 
 The public **Contact** page links to `/legal`, and the cookie banner, when
@@ -102,11 +105,33 @@ English Terms of Service is `legal/en/terms.blade.php`, the Turkish one
 `legal/tr/terms.blade.php`, and so on. The list of documents itself cannot be
 changed.
 
+### More languages through a theme
+
+A theme can publish the documents in a language other than English and
+Turkish. Its `theme.json` carries a `legal` block that names the languages,
+the title and description of each document in them and, if wanted, its own
+effective date; the texts are views in the theme, at
+`views/legal/<language>/<name>.blade.php`. The format is in
+[Themes → Legal documents](../developer/themes.md#legal-documents).
+
+- It applies only while that theme is the active one.
+- Only the documents in the table above can be translated: a theme cannot
+  add a document or a new address under `/legal`.
+- A visitor using a language the theme names reads the theme's text. A
+  document the theme has no text for is shown in English, and one it has no
+  title for is listed under its English title.
+- Every other language keeps the rule above: Turkish for Turkish, English
+  for the rest.
+
+No built-in theme has a `legal` block.
+
 ## Versions and what is recorded
 
 The effective date belongs to the PNLCS release: **30 August 2026** (unchanged since 1.6.1).
 It changes when an update changes the documents, not when you change one in a
-theme.
+theme. The exception is a theme whose `legal` block sets a date of its own
+(`revised`, as `YYYY-MM-DD`): while that theme is active, its date is the one
+printed on every document and the one recorded with each order.
 
 - **Sign-up** asks the customer to tick *I have read and agree to the Terms
   of Service and Privacy Policy*. The form cannot be sent without it; the

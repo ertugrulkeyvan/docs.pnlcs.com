@@ -25,6 +25,13 @@ sources:
   - app/Mail/InvoicePaidMail.php
   - app/Services/ServicePayMethod.php
   - app/Services/UnsuspendOnPaymentService.php
+  - app/Services/InvoiceGenerationService.php
+  - app/Services/InvoiceSelectedItems.php
+  - app/Services/PaymentFeeService.php
+  - app/Http/Controllers/Admin/BulkActionController.php
+  - app/Support/BillingAddressRequirement.php
+  - resources/views/admin/invoices/index.blade.php
+  - resources/views/admin/clients/edit.blade.php
 ---
 
 # Invoices, Credit and Refunds
@@ -40,7 +47,26 @@ status means is on
 The other tabs are **All**, **Awaiting approval** (bank transfers a customer
 reported), **Paid**, **Overdue**, **Cancelled** and **Drafts**, plus **Needs
 checking** when automatic payment is on. Tick invoices to mark them paid,
-cancel, send or remind them in one go.
+cancel, send or remind them in one go. Click a column heading (number,
+client, date, due date, total or status) to sort the list by it; click again
+to turn the order round.
+
+## Generate due invoices now
+
+Renewal invoices are raised every morning at 06:00
+([The Billing Lifecycle](../concepts/billing-lifecycle.md#recurring-billing)).
+**Generate due invoices now** starts the same run at once, with the same
+rules about what is due and how it is split into invoices:
+
+- on **Billing → Invoices**, for every client (it asks first);
+- on the **Invoices** tab of a client's page, for that client only.
+
+Both need the permission to create invoices. When the run ends, a message
+lists the invoices it created, or says that nothing was due. Only one run
+goes at a time: the button, the morning run and the API's `geninvoices` share
+one lock, so the same renewal is never invoiced twice. If a run is already
+going you are told *An invoice run is already in progress. Try again in a few
+minutes.*
 
 ## Create an invoice by hand
 
@@ -49,16 +75,20 @@ client's page (staff with the permission to create invoices), which opens the
 same form with that client chosen:
 
 1. **Select Client**.
-2. Add the **Line Items**. Typing a **Description** suggests your active
+2. To bill things the client already has, open **Services, add-ons and
+   domains** and tick them
+   ([Bill a client's services, add-ons and domains](#bill-a-clients-services-add-ons-and-domains)).
+3. Add the **Line Items**. Typing a **Description** suggests your active
    products (at their cheapest billing cycle) and your catalogue items; picking
    one fills in the price, unit and tax. Each line has a **Qty**, a **Unit**,
    a **Tax** rate and a **Price** before tax. **+ Add Item** adds a line.
-3. **Notes** are printed on the invoice.
-4. **Dates**: the **Invoice Date** is today and the **Due Date** is today plus
-   **Default payment due (days)**; change either.
-5. **Payment Method**: your enabled gateways, **Bank Transfer** and
+4. **Notes** are printed on the invoice.
+5. **Dates**: the **Invoice Date** is today and the **Due Date** follows the
+   client's payment terms ([Due dates and payment terms](#due-dates-and-payment-terms));
+   it moves when you pick another client or invoice date. Change either.
+6. **Payment Method**: your enabled gateways, **Bank Transfer** and
    **Manual**. The customer's default is preselected.
-6. Check the **Summary** (net, tax per rate, gross) and press **Create
+7. Check the **Summary** (net, tax per rate, gross) and press **Create
    Invoice**.
 
 The **Tax** list offers the tax rules that apply to the customer's country,
@@ -75,6 +105,36 @@ Once saved, the invoice gets the next number, any credit balance the customer
 has is put towards it, and it is emailed to them (**Invoice Created**). A
 customer with a group discount gets the discount as a line of its own, one
 per tax rate on the invoice.
+
+### Bill a client's services, add-ons and domains
+
+A line you type is only text and an amount: paying it renews nothing. To
+bill a service, an add-on or a domain itself, tick it in **Services, add-ons
+and domains** on the form. The block starts closed; **Show** opens it once a
+client is chosen, and what you ticked is still sent when you close it again.
+
+Each ticked item is billed as a renewal, with the line, price and period the
+morning run would write: paying the invoice renews it and moves its next due
+date on. You can do this before the item is due, or for a service whose
+customer turned auto-renew off. Typed lines can go on the same invoice.
+
+The list offers:
+
+- services that are active or suspended;
+- add-ons that are still billed, on a service that is not pending,
+  terminated, cancelled or fraud;
+- domains that are active or in their grace period;
+
+each only when it has a next due date and a price above zero. An item that is
+already on an open invoice is greyed out with *On open invoice #...* and
+cannot be ticked: pay or cancel that invoice first.
+
+You can also start from the client's page: tick rows on its **Services** or
+**Domains** tab and press **Invoice selected items**. The form opens with
+that client and those items chosen.
+
+An invoice made this way is issued at once, also when renewal invoices are
+[prepared as drafts](#draft-renewal-invoices).
 
 ### The catalogue
 
@@ -108,12 +168,46 @@ The buttons at the top depend on the status:
 |---|---|---|
 | **Paid** | Unpaid, Overdue, Partially Paid, Payment Pending | Records a payment (below) |
 | **Refund** | Paid, Partially Paid | Opens the refund form ([Refunds](#refunds)) |
-| **Cancel** | anything not Paid, Cancelled or Refunded | Voids the invoice |
+| **Issue** | Draft | Numbers the draft and sends it ([Draft renewal invoices](#draft-renewal-invoices)) |
+| **Delete draft** | Draft without a number | Removes the draft |
+| **Cancel** | anything not Paid, Cancelled, Refunded or Draft | Voids the invoice |
 | **Delete proforma** | proformas (greyed out unless the proforma is unused) | Removes the proforma ([Delete an unused proforma](#delete-an-unused-proforma)) |
-| **Send** | always | Emails the invoice again |
+| **Send** | anything but a Draft | Emails the invoice again |
 | **Remind** | Unpaid, Overdue, Partially Paid, Payment Pending | Sends a payment reminder now |
 | **Charge card now** | open invoices, with automatic payment on and a stored card | [Stored cards and automatic payment](payment-gateways.md#stored-cards-and-automatic-payment) |
 | **Download PDF** | always | The PDF the customer gets |
+
+### Due dates and payment terms
+
+A new invoice is due **Default payment due (days)** after its date (default
+14; **Setup → General Settings → Invoicing → Invoices**). Two things change
+that:
+
+- **Move the due date to the end of that month (e.g. 30 days end of month)**,
+  on the same card, off by default. With it on, the days are counted first
+  and the due date then moves to the last day of the month it lands in: with
+  30 days, an invoice of 1 February is due on 31 March.
+- **A client's own terms.** On the client's form (**Clients → the client →
+  Edit Client**), **Payment terms (days)** and **Due at the end of the
+  month** (*As the general setting*, *Yes* or *No*) replace the general
+  settings for that client. Each one left empty falls back to the general
+  setting.
+
+Renewal invoices, invoices you create by hand, the first invoice of an add-on
+ordered later and the invoice of an order you set back to Pending all take
+their due date this way.
+
+### Move a due date
+
+When you agree a later date with a customer, press **Change** next to the
+**Due Date** on the invoice's page, pick the date and save. This works for a
+Draft, Unpaid, Overdue, Partially Paid or Payment Pending invoice, needs the
+permission to manage invoices, and the new date cannot be before the invoice
+date.
+
+Reminders, automatic suspension and card charges all follow the new date.
+The reminders start again for it, an Overdue invoice given a date that is
+not past goes back to Unpaid, and the change is written to the activity log.
 
 ### Record a payment
 
@@ -184,6 +278,32 @@ Partially Paid.
 A refund does not touch the services the invoice paid for: cancel them
 yourself if they should end.
 
+A [payment fee](payment-gateways.md#payment-fees) the customer paid is not
+part of what can be refunded, unless its gateway has **Refund the fee with
+the payment** ticked.
+
+### Credit notes
+
+With **Issue a credit note on refund** ticked (**Setup → General Settings →
+Invoicing → Invoices**, off by default), a refund on a numbered VAT invoice
+also issues a **credit note**: a document in the invoice series, with the
+next number, carrying the invoice's lines as negative amounts. A full refund
+takes back every line in full; a partial refund takes each line in
+proportion. The credit notes of one invoice never add up to more than the
+invoice.
+
+- Its notes name the invoice it credits (*Credit note for invoice ... of
+  ...*), followed by the refund's reason when you gave one.
+- It is marked Paid from the start: nothing is owed on it.
+- The invoice's page lists its credit notes under **Credit note**, and the
+  credit note links back under **Invoice credited**.
+- The customer gets it by email as a PDF (the **Credit Note** template) and
+  sees it among their invoices. The PDF is headed *CREDIT NOTE*.
+- A refund on a paid proforma credits the VAT invoice issued from it. A
+  proforma with no VAT invoice (an Add Funds top-up) gets no credit note.
+- If the credit note cannot be issued, the refund still stands and the error
+  is written to the application log.
+
 The invoice's **Payment History** lists each refund as a negative amount next
 to the payments. The descriptions PNLCS writes on payment, refund and credit
 records are in the customer's language (or your default language when they
@@ -241,6 +361,30 @@ A top-up is a payment on account, not a sale. Tax is charged later, on the
 invoices the credit pays. With the [proforma scheme](#proformas-and-vat-invoices)
 on, an Add Funds invoice is a proforma, and paying it issues no VAT invoice.
 
+## Draft renewal invoices
+
+By default a renewal invoice is numbered and emailed the moment the morning
+run raises it. If you want to check renewals first, tick **Prepare renewal
+invoices as drafts, issued by staff** (**Setup → General Settings →
+Invoicing → Invoices**, off by default). The renewal run, also when started
+with [**Generate due invoices now**](#generate-due-invoices-now), then
+prepares **drafts**: they have no number, are not emailed, the customer does
+not see them and no credit is put towards them.
+
+Review them on the **Drafts** tab of **Billing → Invoices**:
+
+- **Issue**, on the draft's page or for the ticked drafts on the tab, gives
+  the draft the next number and emails it to the customer; credit is applied
+  then. Ticked drafts are numbered in the order they were prepared. A draft
+  dated before today is dated today, and its due date moves with it.
+- **Delete draft** removes a draft for good. It never had a number, so the
+  number series has no gap. One-off charges it carried wait for the next
+  invoice. What it billed is due again, so the next run prepares it again
+  unless you also change the service (cancel it, or move its due date).
+
+A draft cannot be marked paid, cancelled, sent or reminded. Its lines can
+still be edited, and its due date moved.
+
 ## Proformas and VAT invoices
 
 Some countries want a payment request first and the tax invoice only once the
@@ -265,6 +409,10 @@ Settings → Invoicing → Invoices**:
 - **Hide paid proformas** (on by default) leaves paid proformas out of the
   invoice lists, for you and for the customer, so each sale shows once. A
   paid proforma with no VAT invoice (an Add Funds top-up) stays listed.
+- **Proforma for new orders only** (off by default) keeps the scheme to new
+  purchases. Orders and Add Funds top-ups still raise a proforma; renewals,
+  plan changes and invoices written by staff are VAT invoices issued at
+  once.
 
 ## Numbering
 
@@ -311,7 +459,9 @@ the document's language: `pnlcs:translate-invoice-cycles` and
 For bank transfers, customers quote a short reference instead of the invoice
 number: **Payment reference prefix** (**Setup → General Settings → Invoicing
 → Billing currency**, default `INV`) followed by the invoice's internal ID, for example
-`INV34`.
+`INV34`. If your invoice numbers are already short, set **Bank transfer
+reference** on the same card to *Invoice number* (the default is *Short code
+(prefix + id)*): the reference is then the invoice number itself.
 
 ## The PDF
 
@@ -327,7 +477,11 @@ client area, and it comes with the invoice email. It shows:
   change invoices already issued. Invoices issued before 1.31.0 have no such
   copy and still print your current details;
 - the customer's details as they were when the invoice was issued: changing
-  the customer's address later does not change old invoices;
+  the customer's address later does not change old invoices. Who has to give
+  a street, city and postcode is set with **Billing address required**
+  (**Setup → General Settings → Invoicing → Invoices**): *Everywhere, the
+  admin forms included*, *On the client's own forms (registration, checkout,
+  profile)* (the default) or *Nowhere*;
 - the payment method: the one on the invoice, or else the customer's
   default, under the gateway's **Display name** when you set one
   ([Payment Gateways](payment-gateways.md#what-each-gateway-asks-for));

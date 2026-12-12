@@ -16,6 +16,10 @@ sources:
   - config/addons.php
   - app/Services/Addons/AddonExecutionService.php
   - app/Services/OrderService.php
+  - app/Models/Domain.php
+  - resources/views/admin/domains/show.blade.php
+  - app/Http/Middleware/BlockTorExits.php
+  - install.sh
 ---
 
 # Common Issues
@@ -27,7 +31,7 @@ sources:
 The site's PHP-FPM is older than the PHP that ran `composer install`. Because
 the dependencies are locked against PHP 8.4 the page dies before Laravel even
 boots, so `storage/logs` stays empty. Point the site (or FPM pool) at **PHP
-8.4** — on a control panel, change the domain's PHP version; on raw nginx, fix
+8.4 or newer** — on a control panel, change the domain's PHP version; on raw nginx, fix
 the `fastcgi_pass` socket.
 
 ### `Application encryption key has not been specified` / `MissingAppKeyException`
@@ -126,13 +130,15 @@ Debian 13 does not package the `imap` extension; one missing package makes
 
 Ticket import from a mailbox (**Setup → Ticket Departments**) needs PHP's
 `imap` extension, which PHP 8.4 no longer bundles. Install `php8.4-imap`
-(Ubuntu, ondrej PPA) or `php-imap` (AlmaLinux/Rocky, Remi) and reload PHP-FPM.
+(Ubuntu, ondrej PPA; with another PHP version, that version's number in the
+name) or `php-imap` (AlmaLinux/Rocky, Remi) and reload PHP-FPM.
 The rest of PNLCS does not need it.
 
 ### A page shows `Route [...] not defined` right after an update
 
 PHP-FPM is still serving the previous code from its opcode cache. Reload it:
-`sudo systemctl reload php8.4-fpm` (AlmaLinux/Rocky: `php-fpm`).
+`sudo systemctl reload php8.4-fpm` (the service carries your PHP version's
+number, `php8.5-fpm` with PHP 8.5; AlmaLinux/Rocky: `php-fpm`).
 
 ### The `/install` wizard is already locked, or you never got to choose a password
 
@@ -229,8 +235,10 @@ registrar, or set another registrar on the domain, then press **Retry
 registration** on the domain's page in the admin area.
 
 A paid transfer to such a registrar waits as pending the same way, and the
-notification names it a transfer. **Retry registration** is not offered for a
-transfer: start the transfer at the registrar yourself.
+notification names it a transfer. So does a transfer the registrar refused.
+For these the button is **Retry transfer**: it sends the transfer to the
+registrar again and shows what the registrar answered when it is refused. A
+transfer the registrar has accepted is under way and has no retry button.
 
 ### A product add-on was paid for, but nothing changed on the server
 
@@ -298,6 +306,14 @@ connection is fixed to try again at once.
 A name shown as *Taken* was answered by the registrar, RDAP or a WHOIS record
 of the registration. A WHOIS answer PNLCS does not recognise is *Not checked*,
 not *Taken*.
+
+### A customer on Tor cannot register, reset a password or open a ticket
+
+The form comes back with *This form does not accept requests from the Tor
+network. Please connect without Tor and try again.* **Refuse sign-ups,
+password resets, contact messages and new tickets from the Tor network** is
+ticked on **Setup → General Settings → Security** (it is off by default).
+Signing in, browsing and paying are not refused.
 
 ### I forgot the admin password
 

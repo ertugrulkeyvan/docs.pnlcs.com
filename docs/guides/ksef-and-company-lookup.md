@@ -13,6 +13,8 @@ sources:
   - resources/views/admin/config/addon-output.blade.php
   - resources/views/components/company-lookup.blade.php
   - app/Http/Controllers/Admin/AddonController.php
+  - app/Services/InvoiceService.php
+  - modules/Addons/Ksef/hooks.php
 ---
 
 # Polish E-Invoicing (KSeF) and Company Lookup
@@ -147,6 +149,10 @@ number or the error.
   here. It does not send anything to KSeF. Issue the correction invoice
   yourself; once paid it is sent to KSeF like any other invoice, as a normal
   invoice rather than a correction.
+- A [credit note](invoices.md#credit-notes) that a refund issues is **not
+  sent to KSeF**. It is created already paid, so it never passes the payment
+  step that hands an invoice to KSeF, and it does not appear under **Sent
+  invoices**. Report the correction to KSeF yourself.
 
 ### Invoices KSeF holds for you
 

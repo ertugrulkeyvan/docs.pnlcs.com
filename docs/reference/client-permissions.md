@@ -7,6 +7,7 @@ sources:
   - app/Http/Controllers/Client/AccountUserController.php
   - app/Http/Controllers/Client/AccountController.php
   - app/Http/Controllers/Client/ServiceController.php
+  - app/Http/Controllers/Client/WithdrawalController.php
 ---
 
 # Client Permissions
@@ -42,7 +43,7 @@ The label is what the owner sees on the client area's **Users** page.
 | `productsso` | Open control panels | A service's **Login to Control Panel** button (one-click sign-in to the hosting panel), and the links that go through it: downloading a hosting backup and opening a container's terminal |
 | `domains` | View domains | The domain list and a domain's page |
 | `managedomains` | Manage domains | Every other domain page: transfer in, renewing (one or several), nameservers, linking hosting, lock, auto-renew, ID protection, domain contacts, glue records, restore, the EPP code, offering a domain to another account; and accepting, declining or withdrawing such an offer |
-| `invoices` | Invoices and payments | Invoices (list, page, PDF), paying several at once, paying with credit, paying an invoice with a card already stored, telling you about a bank payment; stored payment methods and cards, the default card and automatic charging; choosing which stored card pays a service's renewals (**Paid with** on the service's page); adding funds to the account |
+| `invoices` | Invoices and payments | Invoices (list, page, PDF), paying several at once, paying with credit, paying an invoice with a card already stored, choosing the payment method of an open invoice, telling you about a bank payment; stored payment methods and cards, the default card and automatic charging; choosing which stored card pays a service's renewals (**Paid with** on the service's page); adding funds to the account |
 | `quotes` | Quotes | Quotes: list, page, accepting and declining |
 | `tickets` | Support tickets | Support tickets: list, opening one, replying, closing, rating, and attachments |
 | `affiliates` | Affiliates | The affiliate programme: joining, the referral code, withdrawals and moving commission to account credit |
@@ -53,7 +54,8 @@ The label is what the owner sees on the client area's **Users** page.
 
 These have no permission and open to any login on the account: the client
 area home page, downloads, the knowledge base, announcements, network status,
-the store, domain search and the cart (up to the checkout), and the login's
+the store, domain search and the cart (up to the checkout), withdrawing
+from an order (while **Online withdrawal for consumers** is on), and the login's
 own things: password, two-factor authentication, the **Security** page
 (sign-in history and sessions), phone verification (by SMS or WhatsApp), email verification, and
 switching accounts.

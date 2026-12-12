@@ -31,6 +31,18 @@ sources:
   - app/Http/Controllers/Client/NetworkStatusController.php
   - resources/views/client/network-status/index.blade.php
   - app/Support/ContentTranslations.php
+  - app/Services/TicketMessageEditor.php
+  - app/Services/TicketMergeService.php
+  - app/Services/ClosedTicketPruner.php
+  - app/Http/Controllers/Admin/LogRetentionController.php
+  - resources/views/admin/settings/log-retention.blade.php
+  - resources/views/admin/tickets/message-edit.blade.php
+  - app/Http/Controllers/Client/EmailVerificationController.php
+  - app/Http/Middleware/BlockTorExits.php
+  - app/Support/ListSorting.php
+  - app/Support/SafeMarkdown.php
+  - app/Models/Announcement.php
+  - app/Models/TicketDepartment.php
 ---
 
 # Support Desk
@@ -72,6 +84,9 @@ A ticket always belongs to one department. **Add Department** asks for:
 **Edit** opens the same fields plus the mailbox settings for
 [mail import](support-mail-piping.md#set-it-up). **Delete** removes a
 department.
+
+When more than one language is active, both forms also take the department's
+name in each other language ([Translations](#translations)).
 
 !!! warning "Check the departments a fresh install made"
     The installer creates four departments: **General**, **Technical
@@ -124,6 +139,15 @@ closed exactly as if staff had closed it. No status is marked on a fresh
 install: tick **Answered** if tickets you replied to and the customer never
 came back to should close by themselves.
 
+### Edited and removed messages
+
+**Show customers when staff edited or removed a message**, on the same page,
+is on by default. On, a message staff edited says "Edited" in the client
+area, and a reply staff removed leaves the line "This message was removed."
+Off, customers see neither: an edited message looks like any other and a
+removed reply is not shown. Staff always see both marks. See
+[Editing or removing a message](#editing-or-removing-a-message).
+
 ## Ticket escalation
 
 Tickets nobody has answered for a while can be reassigned, moved, raised in
@@ -172,7 +196,10 @@ is told the message was flagged as spam.
 
 ## Working a ticket
 
-**Support → Support Tickets** lists tickets, last reply first. The sidebar
+**Support → Support Tickets** lists tickets, last reply first. Click the
+**Department**, **Subject**, **Priority**, **Status** or **Last Reply**
+heading to sort by that column, and again to turn the order round; the choice
+is kept for the list until you sign out. The sidebar
 filters by **Open**, **Awaiting Reply** (Customer-Reply) and **Closed**, and
 by department and priority. **Only tickets without an account** and deleting
 tickets are covered in
@@ -196,8 +223,9 @@ On a ticket page:
 
 Staff permissions: **list tickets** for the list, **view tickets** to open
 one, **reply tickets** to reply, write notes and open tickets, **manage
-tickets** for the options bar and deleting. The setup pages above need
-**manage ticket config**. See [Staff & Roles](staff-and-roles.md).
+tickets** for the options bar, splitting, merging and deleting, and **edit
+ticket messages** to edit or remove a single message. The setup pages above
+need **manage ticket config**. See [Staff & Roles](staff-and-roles.md).
 
 **Attachments.** The ticket page lists the files on the ticket and on each
 reply, with a download link for each; a message imported from email can have
@@ -205,6 +233,65 @@ several. Staff with **view tickets** can download them. **Add reply** and
 **Open Ticket** take one optional file, with the same limits as the client
 area ([below](#what-the-customer-sees)). The customer downloads it from the
 ticket in the client area; it is not attached to the email.
+
+### Editing or removing a message
+
+Staff with the **edit ticket messages** permission see **Edit or remove**
+under the opening message and under each reply. Only a full administrator has
+the permission until you add it to a role.
+
+- **Save** replaces the text. The text it replaced is kept: the message then
+  reads *Edited*, with the time and the member of staff, and **Earlier
+  versions** shows staff what it said before. Customers never see the earlier
+  versions.
+- **Remove this reply** takes the reply's text, its earlier versions and its
+  files off the ticket for good, and leaves a line where it was: *Message
+  removed*, with the time and the member of staff. Use it, not an edit, for
+  something that must not stay, such as a password a customer pasted. The
+  opening message can be edited but not removed.
+
+Both are written to the **Activity Log**. Neither sends an email or changes
+the ticket's status. Whether the customer sees the marks is a setting; see
+[Edited and removed messages](#edited-and-removed-messages).
+
+### Splitting and merging
+
+With **manage tickets**, the ticket page has a card under the replies:
+
+- **Split into a new ticket**: tick the box beside each reply to move, give
+  the new ticket a **Subject**, department and priority, and press **Split
+  selected**. The replies move with their dates and files; the earliest
+  becomes the new ticket's first message. The new ticket belongs to the same
+  customer and is **Answered** when the last moved message is from staff,
+  **Customer-Reply** otherwise. Tick **Tell the customer** to email them the
+  new ticket; without it nothing is sent.
+- **Merge into another ticket**: enter the **Ticket number** of another
+  ticket of the same customer and press **Merge**. This ticket's opening
+  message, replies and notes move to the other ticket, which keeps its
+  status, department and assignee, and the thread reads in the order it was
+  written. This ticket is closed. A ticket of another customer is refused;
+  for tickets without an account, both must come from the same email
+  address.
+
+Each ticket gets an internal note saying what was split or merged, and the
+**Activity Log** records it.
+
+### Removing old closed tickets
+
+Closed tickets are kept for ever unless you set a retention. **Utilities →
+System Logs → Log retention** has a **Closed tickets** card (needs **manage
+settings**):
+
+| Field | What it does |
+|---|---|
+| **What to remove** | **Nothing, keep them** (the default), **Only the attachments** (the files go, the conversation stays) or **The whole ticket** (with its replies, notes and files). |
+| **Days after closing** | `365` by default, at most 3650; `0` keeps everything. Counted from the last change to the ticket: closing it is a change, and so is a reply. |
+
+After saving, the card says what a run would remove now, for example how many
+tickets and attached files, before anything is removed. The rule is applied
+every night with the log retention; **Prune now** applies it at once.
+`php artisan pnlcs:prune-logs --dry-run` prints the same figures without
+removing anything. What is removed cannot be brought back.
 
 ### Staff alerts
 
@@ -230,7 +317,9 @@ In the client area, under **Support**:
 
 - **Open Ticket**: department (hidden ones are left out), subject, priority
   (low, medium or high; medium by default), the service it is about, the
-  message and one attachment.
+  message and one attachment. While **Email Verification** is on, a login
+  that has not confirmed its email address is sent to the confirmation page
+  instead of the form; the same goes for **Contact Us** when signed in.
 - **My Tickets**: their tickets, and on each one the replies, **Post a Reply**
   with one attachment, and **Close ticket**. A closed ticket has no reply
   form; it offers a new ticket instead.
@@ -251,6 +340,12 @@ department, but does not repeat the visitor's subject or message.
 If **reCAPTCHA** is on for tickets (**Setup → General Settings → Security →
 Google reCAPTCHA protection**), the ticket form asks for it too.
 
+With **Setup → General Settings → Security → Tor network** switched on (off
+by default), the ticket form and the contact form refuse a request that
+comes from the Tor network, and the form says so. Replies to an existing
+ticket are not affected. See
+[Client Logins & Permissions](client-logins-and-permissions.md#sign-in-settings).
+
 ## Announcements
 
 **Support → Announcements**
@@ -263,7 +358,12 @@ Customers read them at `/client/announcements`, signed in or not: newest
 first, 15 a page, with a filter for each category in use. The latest 20 are
 also an RSS feed at `/client/announcements.rss`.
 
-Content is plain text: line breaks are kept, HTML is shown as typed.
+**Content** is written in Markdown: bold, italic, lists and links, with a
+toolbar above the box. Line breaks are kept, so an announcement written as
+plain text reads as before. HTML is not run: a tag is shown as typed, and
+links that are not ordinary web or mail addresses (`javascript:`, `data:`,
+`vbscript:`, `file:`) are dropped. The list excerpt and the RSS feed carry
+the text without the markup.
 
 ## Downloads
 
@@ -312,7 +412,8 @@ or a **Draft**.
 The knowledge base is public, at `/client/knowledgebase`: no sign-in is
 needed. Visitors see published articles grouped by category, with a search
 over titles and text. Drafts return "not found" even with a direct link.
-Article text is plain text, like announcements.
+Article text is plain text: line breaks are kept, HTML is shown as typed.
+Markdown is not used here.
 
 To hide the whole knowledge base, untick **Show the knowledge base to
 customers** under **Setup → General Settings → Company → Legal identity**.
@@ -320,11 +421,14 @@ Its menu links disappear and its addresses return "not found".
 
 ## Translations
 
-When more than one language is active, the announcement, article and category
-forms have a **Translations** section, one fold per active language other
-than the default. Fill in the title (or the category name) and the text for
-that language. Readers using that language see the translation; leave the
-title empty and they see the default text. See [Languages](languages.md).
+When more than one language is active, the announcement, article, category
+and ticket department forms have a **Translations** section, one fold per
+active language other than the default. Fill in the title (or the category
+or department name) and the text for that language. Readers using that
+language see the translation; leave the title empty and they see the default
+text. A translated department name is shown on the ticket form, the contact
+form, the customer's ticket pages and the email that confirms a new ticket.
+See [Languages](languages.md).
 
 ## Network status
 

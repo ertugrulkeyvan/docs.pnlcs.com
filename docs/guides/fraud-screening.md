@@ -42,6 +42,14 @@ A banned email or IP is enough on its own to hold an order. A banned IP also
 cannot open the client area at all, so in practice that rule catches orders
 entered by staff or through the API.
 
+!!! note "Blocking the Tor network is not a fraud rule"
+    **Setup → General Settings → Security → Tor network** can refuse
+    sign-ups, password resets, contact messages, new tickets and a visitor's
+    checkout from Tor exit addresses. It is off by default. It adds nothing
+    to an order's score and changes none of the rules above; an order that
+    is placed is screened the same way with it on or off. See
+    [Sign-in settings](client-logins-and-permissions.md#sign-in-settings).
+
 !!! note "Orders you enter yourself"
     An order is recorded with the IP address of whoever placed it. For
     **Add New → New Order** that is your own address, so several orders

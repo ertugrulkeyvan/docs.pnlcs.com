@@ -21,6 +21,11 @@ sources:
   - app/Services/DomainMove.php
   - app/Services/DomainHosting.php
   - app/Console/Commands/DomainSyncCommand.php
+  - app/Console/Commands/IncludedDomainsCommand.php
+  - app/Console/Commands/DomainRenewalReminderCommand.php
+  - app/Models/Domain.php
+  - resources/views/admin/domains/show.blade.php
+  - resources/views/admin/products/edit.blade.php
   - app/Services/RdapRegistrationDate.php
   - app/Support/ScheduledWindows.php
   - config/services.php
@@ -200,10 +205,15 @@ next domains reuse it.
     the switched-off registrar. Switch it back on, or pick another registrar
     on the domain, then use **Retry registration**. A paid transfer to such a
     registrar is held the same way: it stays **pending**, nothing is sent,
-    and the notification says the transfer has not been started. **Retry
-    registration** is not offered for a transfer, so start it at the
-    registrar yourself. A transfer that names no registrar at all is shown
-    as active and is also yours to start by hand.
+    and the notification says the transfer has not been started. Once the
+    registrar can be used, **Retry transfer** on the domain sends it with the
+    EPP code from the order. A transfer the registrar refused also stays
+    pending and has the same button; a failed retry shows the registrar's
+    answer. A transfer the registrar accepted is no longer pending and is not
+    offered a retry. If the domain has no EPP code for an extension that
+    needs one, the retry sends nothing: it marks the domain active, and the
+    transfer is yours to start by hand. A transfer that names no registrar at
+    all is shown as active and is also yours to start by hand.
 
 ## 3. How customers buy
 
@@ -275,6 +285,16 @@ extensions**, and tick the billing cycles under **On these billing cycles**
 (none ticked means every cycle). The first year of a domain registered or
 transferred with that product is then free; it renews at the normal price.
 
+Tick **Renewals free too, while the service stays on one of these cycles**
+(off by default) and the domain keeps renewing at no charge while the service
+it was ordered with is active or suspended on one of the ticked cycles. Such a
+domain gets no renewal invoice, so a daily task (`pnlcs:included-domains`)
+renews it at the registrar 14 days before it is due. Once the service ends,
+moves to another cycle, or the product stops giving the domain, the same task
+puts the extension's renewal price back on the domain (with its WHOIS privacy
+price, if it has paid privacy), up to about three months before the next
+renewal, and it is invoiced like any other domain from then on.
+
 ### Free subdomains
 
 A hosting order can also take a name under one of your own domains, such as
@@ -326,6 +346,12 @@ Privacy, contacts and glue need an active domain and a registrar that offers
 them (see [Choose a registrar](#2-choose-a-registrar)). For HRD and OVHcloud
 the nightly sync also reads the privacy state back from the registrar.
 
+There is no DNS record editor for a registered domain: customers change its
+nameservers here, and the records are edited wherever those nameservers are
+hosted. A hosting service on a Panelica server has its own DNS page in the
+client area. The **DNS Management** line on the staff domain page is only a
+flag, set by the WHMCS import or the API; it switches nothing on.
+
 ### Restore from redemption
 
 A domain past its grace period goes into **redemption**. When its extension has
@@ -339,7 +365,8 @@ it by hand.
 
 **Clients → All domains**, on a domain: the same actions, plus **Sync** (read the
 domain back from the registrar), **Renew** (at the registrar, now),
-**Retry registration** for a paid domain that did not register, changing the
+**Retry registration** for a paid domain that did not register (**Retry
+transfer** for a paid transfer that is still pending), changing the
 registrar (only registrars that are switched on are offered; a registrar that
 has since been switched off stays selected, marked inactive), and **Move to another client** (by client ID or email; it moves at
 once, with its renewals, and is refused while the domain is on an unpaid
@@ -362,8 +389,12 @@ changes nothing already done. It works for hosting on Panelica servers.
 ## Renewals and syncing
 
 - Like services, domains renew on a cycle: PNLCS raises the renewal invoice
-  ahead of expiry and renews at the registrar once it is paid. Reminders go out
-  before expiry.
+  ahead of expiry and renews at the registrar once it is paid. Reminder
+  emails go out 90, 15 and 1 day before the expiry date and 1, 15 and 45 days
+  after it. They are on by default; untick **Email customers before their
+  domains expire, and in the grace period** (**Setup → General Settings →
+  Domains → Domain renewal reminders**) to stop them. Renewal invoices still
+  go out.
 - Every night PNLCS asks the registrar for each domain's expiry, status and
   nameservers, and updates its records. The sync runs in batches, every 15
   minutes between 03:00 and 06:00. Each batch takes the domains not checked

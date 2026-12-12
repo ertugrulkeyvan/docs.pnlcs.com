@@ -19,6 +19,11 @@ sources:
   - app/Services/InvoiceLineDescription.php
   - app/Services/AddonService.php
   - app/Services/ServicePayMethod.php
+  - app/Services/InvoiceService.php
+  - app/Console/Commands/RenewalNoticeCommand.php
+  - app/Console/Commands/InvoiceGenerationCommand.php
+  - app/Console/Commands/TaxRatesUpdateCommand.php
+  - resources/views/admin/products/edit.blade.php
 ---
 
 # The Billing Lifecycle
@@ -48,7 +53,19 @@ be charged to a card other than their default is invoiced apart, with its
 addons ([A card for each service](../guides/payment-gateways.md#a-card-for-each-service)).
 The invoice is due after **Default
 payment due (days)** (default 14), so with the defaults it falls due on the
-service's due date.
+service's due date. The due date can also move to the end of the month, and a
+client can have payment terms of their own
+([Due dates and payment terms](../guides/invoices.md#due-dates-and-payment-terms)).
+
+With **Prepare renewal invoices as drafts, issued by staff** ticked (Invoices
+card, off by default), the run prepares drafts instead: they get no number
+and are not emailed until staff issue them
+([Draft renewal invoices](../guides/invoices.md#draft-renewal-invoices)).
+
+The run starts every morning at 06:00. Staff can also start it by hand, for
+every client or for one, with **Generate due invoices now**
+([Invoices](../guides/invoices.md#generate-due-invoices-now)). Only one run
+goes at a time, whoever started it.
 
 With **Invoice each renewal separately** ticked, each service (with its own
 addons), each domain and each lone addon gets an invoice of its own, so a
@@ -65,6 +82,11 @@ month ahead. Between billing days PNLCS raises only what would otherwise be
 invoiced late, such as a service ordered since the last billing day, at the
 usual lead. Renewal dates do not move to the billing day: each service and
 domain keeps its own due date, only its invoice comes earlier.
+
+**Billing day reaches ahead (months)** (1 to 3, off by default) counts in
+whole calendar months instead of days, since months are not all the same
+length: with the 1st and 1 month, the invoice raised on 1 February covers
+everything due up to 31 March.
 
 No renewal invoice is raised for a service whose customer turned auto-renew
 off, or that has a cancellation request waiting. Paying the renewal invoice
@@ -88,13 +110,32 @@ months) on products whose module sets such terms, such as
 [Panelica licenses](../guides/sell-panelica-licenses.md).
 A term renews for the same length.
 
+### Renewal notice
+
+Set **Renewal notice day** (Invoices card; 1–28, off by default, and only
+with a consolidated billing day) to email each customer, on that day of the month, the list of what the next billing day
+will invoice them for: each service, addon and domain with its renewal date
+and amount, and the total with the tax the invoice will add. The customer has
+until the day before the billing day to cancel a service or switch a domain's
+automatic renewal off; what they keep needs nothing from them. The list comes
+from the same query the billing run uses, so it is what they are invoiced for,
+less what they cancel in between.
+
+The notice goes out once a month (`pnlcs:renewal-notice`, daily at 09:30, does
+nothing on other days). `php artisan pnlcs:renewal-notice --dry-run` prints
+what it would send, on any day. The wording is the **Renewal Notice** email
+template, with `{billing_date}`, `{cancel_by}`, `{account_name}` and
+`{renewal_list}`.
+
 ## Payment reminders
 
 Unpaid invoices get **reminder emails** at fixed points: **7, 3 and 1 day**
 before the due date, and **1, 3, 7 and 30 days** after it. There is no setting
 for these. Each invoice remembers the last reminder it got, so a reminder is
 never sent twice; if the scheduler missed a day, the next run sends the latest
-reminder due.
+reminder due. When staff move an invoice's due date, its reminders start
+again for the new date
+([Move a due date](../guides/invoices.md#move-a-due-date)).
 
 ## Overdue → Suspend → Terminate
 
@@ -126,6 +167,18 @@ terminated on that schedule even while automatic termination is off for the
 rest. Set **Suspend after (days overdue)** to `-1` to never suspend the
 product's services for non-payment; no suspension email is sent for them
 either.
+
+**A product can promise a notice before termination.** Set **Notice before
+termination (days)** on the product's edit page (1 to 365; empty, the
+default, means no notice). The customer of a service suspended for
+non-payment is then emailed the date the service ends, that many days ahead
+(the **Service Termination Notice** email template), and the service is not
+terminated before that date. Paying before the date switches the service
+back on and it does not end. A notice sent during an earlier suspension does
+not count, and a service whose customer has no email address is not
+terminated. The notice is sent by the same daily run that terminates
+(`pnlcs:auto-terminate`), so it needs automatic termination switched on, or
+the product's own **Terminate after (days suspended)**.
 
 Once the customer has paid, a service suspended for non-payment is
 **automatically unsuspended** as soon as the payment is booked, provided
@@ -179,7 +232,8 @@ You can **refund** a paid invoice — fully or partially — through the origina
 gateway or offline for bank transfers. Once everything paid on it has been
 refunded, the invoice moves to *Refunded*; after a partial refund a paid
 invoice stays *Paid* (and a *Partially Paid* one stays *Partially Paid*). The
-money is returned via the gateway.
+money is returned via the gateway. A refund can also issue a credit note
+(off by default; [Credit notes](../guides/invoices.md#credit-notes)).
 
 ## What runs when
 
@@ -187,6 +241,7 @@ money is returned via the gateway.
 |------|----------|
 | Process cancellations | Daily, 02:00 |
 | Database backup | Daily, 04:30 |
+| EU VAT rate update (only when switched on) | Daily, 05:20 |
 | Currency rate update | Daily, 05:30 |
 | Generate renewal invoices | Daily, 06:00 |
 | Mark overdue invoices | Daily, 06:30 |
@@ -195,6 +250,7 @@ money is returned via the gateway.
 | Apply late fees | Daily, 07:30 |
 | Payment reminders | Daily, 08:00 |
 | Auto-terminate (only when switched on) | Daily, 08:00 |
+| Renewal notice (only on the renewal notice day) | Daily, 09:30 |
 | Unsuspend on payment (check for what the payment did not switch back on) | Every 30 minutes |
 | Retry failed provisioning | Every 5 minutes |
 | Add-on fulfilment queue (does nothing unless switched on) | Every 5 minutes |

@@ -30,6 +30,13 @@ sources:
   - app/Listeners/BrandEmailSubject.php
   - app/Hooks/proforma.php
   - app/Services/ServicePayMethod.php
+  - app/Services/TorExitList.php
+  - app/Http/Middleware/BlockTorExits.php
+  - app/Support/BillingAddressRequirement.php
+  - app/Services/ClientMergeService.php
+  - app/Console/Commands/RenewalNoticeCommand.php
+  - app/Console/Commands/DomainRenewalReminderCommand.php
+  - app/Console/Commands/TaxRatesUpdateCommand.php
 ---
 
 # General Settings, card by card
@@ -87,6 +94,7 @@ How the page saves:
 | **Terms of Service address** | empty | Linked from the registration form; left empty, the form names it without a link |
 | **Privacy Policy address** | empty | The same, for the privacy policy |
 | **Publish the Turkish statutory forms** | off | Publishes the distance sales contract, preliminary information form and KVKK notice; always on when the country is Turkey |
+| **Online withdrawal for consumers** | off | For 14 days from each order, a private customer sees a link in the client area to withdraw from the contract, in two steps. The customer is emailed the date and time at once; staff get a ticket and decide what to close and refund |
 
 ### Legal identity
 
@@ -126,6 +134,7 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 | **Official rate source** | None (commercial rate) | **TCMB (Central Bank of Turkey)**, **NBP (National Bank of Poland)**, or one of the providers you add below, names the official rate on the invoice. NBP is used only when the shop currency is PLN |
 | **Official rate kind** | forex selling rate | Or forex buying rate. TCMB only; NBP publishes one mid rate |
 | **Payment reference prefix** | `INV` | Up to 8 characters; the code customers write on a bank transfer, such as `INV34` |
+| **Bank transfer reference** | Short code (prefix + id) | What customers copy into the transfer description: the short code above, or **Invoice number**, the invoice's own number. Choose the invoice number only when your numbers are short, such as `F270001`. An invoice without a number yet keeps the short code |
 | **Auto-approve orders from** | empty | Comma-separated test addresses whose orders are marked paid and provisioned without payment. Leave empty in production |
 | **Official rate providers (JSON)** | empty | Your own official rate sources next to TCMB and NBP, as a JSON list. Checked on save; a list that cannot be read is refused. An entry is used only once it is chosen as the official rate source |
 | **Official rate API key** | empty | Sent as a bearer token to providers marked `"auth": true`. Secret; kept when left empty |
@@ -147,17 +156,25 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 | Field | Default | What it does |
 |---|---|---|
 | **Default Payment Method for New Clients** | Bank Transfer | Preselected on the admin **Add New Client** form. Lists the usable gateways, Bank Transfer and Manual |
-| **Default payment due (days)** | 14 | Days from the invoice date to its due date |
+| **Default payment due (days)** | 14 | Days from the invoice date to its due date. A client can have payment terms of their own, which are used instead |
+| **Move the due date to the end of that month (e.g. 30 days end of month)** | off | The due date moves to the last day of the month it lands in: with 30 days, an invoice of 1 February is due on 31 March |
 | **Raise renewal invoices (days before due)** | 14 | How many days before a service, addon or domain falls due its renewal invoice is raised, 0 to 365 |
 | **Consolidated billing day** | Off: each renewal is invoiced on its own | A day of the month, 1 to 28. On that day each customer gets one invoice for everything renewing before the same day next month (plus the days above); in between, only renewals that would otherwise be invoiced late are raised. Renewal dates are not moved to the billing day; only the invoice comes earlier |
+| **Billing day reaches ahead (months)** | Off: up to the next billing day plus the days above | 1 to 3 whole calendar months past the current one, for the run on the billing day. With billing day 1 and 1 month, the run on 1 February invoices everything due up to 31 March |
+| **Renewal notice day** | Off: no renewal notice | A day of the month, 1 to 28. On that day each customer is emailed the list of what the next billing day will invoice, so they can cancel what they no longer want. Needs a consolidated billing day; sent once a month, at 09:30 ([Scheduled commands](scheduled-commands.md)) |
 | **Invoice each renewal separately, so a customer can renew one service and let another lapse** | off | One invoice per service (with its addons), per domain, and per addon whose service is not renewing at the same time, instead of one invoice for everything falling due in the same run |
+| **Prepare renewal invoices as drafts, issued by staff** | off | The renewal run prepares drafts, with no number and not mailed. Staff check them under **Invoices → Drafts**, delete the wrong ones and issue the rest, which are numbered and mailed then. Fix the service of a deleted draft too, or the next run prepares it again |
 | **Invoice numbering scheme** | `INV-{year}{month}-{num}` | Tokens `{year}` `{yy}` `{month}` `{day}` `{num}`; `{num}` is six digits (`{num:4}` pads it to four; any width from 1 to 9) and continues from the highest number already issued. The card shows the last number and a preview |
 | **Reset numbering each year** | off | `{num}` starts again from 1 each January |
 | **Invoice line period description** | Billing cycle and date range | What a recurring line (service, addon, domain renewal) says about its period: **Billing cycle only**, **Date range only**, or both. Invoices already raised are not changed |
+| **Billing address required** | On the client's own forms (registration, checkout, profile) | Who must give street, city and postcode. **Everywhere, the admin forms included**, the default above (staff may leave them empty and the client page shows what is missing), or **Nowhere**. Existing clients are asked the next time such a form is saved |
+| **Allow merging client accounts** | off | Adds **Merge into another client** to the client page for staff who may delete clients. A merge moves everything to the kept account and cannot be undone |
 | **Enable Proforma scheme** | off | New invoices are proformas; a paid proforma is replaced by a VAT invoice with its own number |
 | **Proforma numbering scheme** | `PRO-{year}/{month}-{num}` | Shown when the proforma scheme is on; same tokens. The proforma series is counted on its own; the card shows the last proforma and a preview, next to the last VAT invoice above |
+| **Proforma for new orders only** | off | Shown when the proforma scheme is on. Orders and top-ups raise a proforma; renewals, plan changes and invoices written by staff are VAT invoices issued at once |
 | **Hide paid proformas** | on | Paid proformas are left out of invoice lists, since their VAT invoice replaces them |
 | **Send one combined email after a proforma is paid** | off | Shown when the proforma scheme is on. Off: the customer gets the payment confirmation for the proforma and the email for the new VAT invoice separately. On: one email confirms the payment and has the VAT invoice attached. A top-up (adding funds) has no VAT invoice and keeps the normal payment email |
+| **Issue a credit note on refund** | off | A refund on a numbered VAT invoice issues a credit note in the invoice series, with the invoice's lines in the negative (in proportion for a partial refund), and emails it to the customer as a PDF |
 | **Language templates** | none | Upload your own invoice design as an HTML file named `[LANGUAGE]_invoice_template_v[VERSION].html` (for example `PL_invoice_template_v1.32.html`; HTML or text, up to 2 MB). An invoice uses the template of its own language, the highest version when there are several, else the `EN` one, else the built-in design. The card lists the placeholders; `{?key}…{/key}` shows a block only when the value is set, `{!key}…{/key}` only when it is empty. Uploaded files can be downloaded and deleted from the card |
 
 ➡️ [Invoices](../guides/invoices.md)
@@ -176,6 +193,12 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 | Field | Default | What it does |
 |---|---|---|
 | **Record domain searches** | on | Keeps the names visitors search on the storefront, the answer and the account (no IP address), for 90 days, under **Domains → Domain searches** |
+
+### Domain renewal reminders
+
+| Field | Default | What it does |
+|---|---|---|
+| **Email customers before their domains expire, and in the grace period** | on | Reminders at 90, 15 and 1 day before the expiry at the registrar and 1, 15 and 45 days after it, for every domain. Off: none are sent; renewal invoices still go out |
 
 ### Registrar balance watch
 
@@ -281,6 +304,12 @@ outage never blocks an order.
 |---|---|---|
 | **Ask for a code sent by email before showing a domain's transfer code or changing its lock** | off | The customer confirms with a six-digit emailed code; one confirmation lasts 15 minutes |
 
+### Tor network
+
+| Field | Default | What it does |
+|---|---|---|
+| **Refuse sign-ups, password resets, contact messages and new tickets from the Tor network** | off | Requests from a Tor exit address are refused on the registration form, the password reset request, the contact form, a new ticket and a checkout by a visitor who is not signed in. Signing in, browsing and paying stay open. The list of exits comes from the Tor Project (IPv4 addresses only); it is downloaded when you save with this switched on and then every hour. The card shows how many addresses the list holds and when it was downloaded |
+
 ### Google reCAPTCHA protection
 
 | Field | Default | What it does |
@@ -346,6 +375,7 @@ Preview what would be terminated with `php artisan pnlcs:auto-terminate --dry-ru
 
 The AI translation key and model on **Setup → Languages** are stored with these
 settings but are edited on that screen ([Translate with AI](../guides/languages.md#translate-with-ai)).
-So are the **Charge tax** and **Prices include tax** switches and the
+So are the **Charge tax**, **Prices include tax** and **Keep the EU
+countries' VAT rates up to date** (off by default) switches and the
 **Notice on documents without tax** on **Setup → Tax Rules**
 ([Tax rules](../guides/tax-rules.md)).

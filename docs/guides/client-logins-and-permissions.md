@@ -14,6 +14,21 @@ sources:
   - app/Services/Sms/WhatsappPhoneVerifier.php
   - app/Http/Controllers/WhatsappWebhookController.php
   - resources/views/admin/settings/general.blade.php
+  - app/Http/Controllers/Client/InviteController.php
+  - app/Console/Commands/SendClientInvitesCommand.php
+  - app/Http/Controllers/Admin/ClientController.php
+  - app/Http/Controllers/Admin/ClientContactController.php
+  - app/Support/ContactForm.php
+  - app/Http/Controllers/Admin/ClientMergeController.php
+  - app/Services/ClientMergeService.php
+  - resources/views/admin/clients/show.blade.php
+  - resources/views/admin/clients/merge.blade.php
+  - app/Services/PasswordResetSender.php
+  - app/Listeners/SendNotificationListener.php
+  - app/Http/Middleware/BlockTorExits.php
+  - app/Services/TorExitList.php
+  - app/Console/Commands/PruneLogsCommand.php
+  - routes/client.php
 ---
 
 # Client Logins & Permissions
@@ -30,6 +45,10 @@ person who signs in to the client area. They are separate on purpose:
 
 The login that opened the account (by registering, or created with the
 account) is its **owner**. The owner can do everything, always.
+
+An account with no login at all (one brought in from another system) has no
+owner yet; see
+[First logins for accounts without one](#first-logins-for-accounts-without-one).
 
 ## Changing the email address
 
@@ -98,17 +117,88 @@ the account menu; only the owner sees it):
 - **Logins on this account**: change a login's permissions and save, or
   **Remove** its access. The owner's own login cannot be changed or removed.
 
-The admin area has no screen for this. Staff, and integrations, use the API:
+In the admin area, the **Users** tab on a client's page lists the logins on
+the account: name, email, what each may do (**Owner**, **All permissions**,
+the permissions by name, or **No permissions**) and the last sign-in. The
+list is for reading only: what a login may do is the account owner's
+decision, so staff cannot change it there. Integrations, and staff who need
+to change it, use the API:
 [createclientinvite](../api/clients.md#createclientinvite),
 [getuserpermissions](../api/clients.md#getuserpermissions),
 [updateuserpermissions](../api/clients.md#updateuserpermissions) and, to take
 a login off an account, [deleteuserclient](../api/clients.md#deleteuserclient).
 
+## First logins for accounts without one
+
+Accounts brought in from another system often have no login: the customer has
+never signed in to PNLCS. Two ways to give them one, both making the usual
+invitation (valid for 7 days, replaced by a newer one for the same address):
+
+- **One at a time, by hand.** On the client's page, under **Quick Actions**,
+  enter an address and press **Invite link** (needs the `edit_clients`
+  permission). The link is shown once and nothing is mailed: you send it to the
+  customer yourself, for example before PNLCS sends any mail. An address that
+  already has a login on the account is refused.
+- **All at once, by email.** `php artisan pnlcs:send-client-invites
+  --admin=<username>` mails the **Account Invitation** email template to every
+  active account without a login, at its email or, when that is a placeholder
+  (`.invalid`, `.test`, `.example`, `.localhost`), its billing email. It is a dry run that
+  only lists what it would do until you add `--send`. Accounts whose invitation
+  is still open are skipped unless `--resend`; `--client=<id>` (repeatable)
+  limits the run. The template can be reworded, or switched off, under the
+  email templates.
+
+The first of these invitations accepted makes that login the account's
+**owner**. Later invitations to the same account make ordinary logins, as
+before.
+
 ## Contacts are not logins
 
-**Contacts** (the **Contacts** page in the client area; admin: the client's
-contacts) are people you may email about the account, for example a billing
-contact. They do not sign in.
+**Contacts** are people you may email about the account, for example a
+billing contact. They do not sign in.
+
+The customer manages them on the **Contacts** page of the client area. Staff
+manage them on the **Contacts** tab of the client's page in the admin area:
+**Add Contact**, **Edit** and delete, with the same fields and rules as the
+client area (first name, last name and email are required; company and phone
+are optional) and the kinds of email the contact receives. Seeing the tab
+needs **view clients**; changing a contact needs **edit clients**. Each
+change is written to the client's activity log.
+
+## Merging two accounts
+
+When one customer has two accounts, staff can empty one into the other. It
+is off by default: tick **Allow merging client accounts** under **Setup →
+General Settings → Invoicing → Invoices**. The client's page then shows
+**Merge into another client** to staff with the **delete clients**
+permission.
+
+1. Open the account that should go away and press **Merge into another
+   client**.
+2. Enter the client ID or email of the **account to keep** and press **Show
+   what moves**. The page lists a count for each kind of record: services,
+   addons, domains, SSL certificates, orders, invoices, quotes, transactions,
+   credit entries, billable items, tickets, contacts, notes, files, sent
+   emails, projects, logins, and the custom field values the kept account
+   has none of.
+3. Type the ID of the account being emptied and press **Merge**.
+
+What to know before you do:
+
+- It cannot be undone. Everything moves in one step, or nothing does.
+- **Stored cards do not move.** A card stays with the account it was saved
+  on, and services and invoices that were set to pay with one no longer
+  point at it. The customer adds the card again on the kept account.
+- The emptied account is **closed**, not deleted, and keeps its activity
+  log. Its credit balance is added to the kept account.
+- Its logins join the kept account with the permissions they had. The kept
+  account's owner stays the owner; the emptied account's owner becomes a
+  login with every permission.
+- Two accounts in different currencies cannot be merged, and neither can a
+  deleted account.
+- Both accounts' activity logs record the merge. Addons and modules can
+  react through the `AfterClientMerge` hook
+  ([Hooks](../developer/hooks.md)).
 
 ## Signing a customer in for them
 
@@ -127,7 +217,10 @@ Each login has a **Security** page in the client area:
   PNLCS then shows backup codes once; each signs the login in one time if the
   app is lost.
 - **Sign-in history**: the last 20 sign-ins and wrong passwords for this
-  login.
+  login. Sign-in records hold the IP address and browser, and are deleted
+  after 365 days by the nightly log retention. Change the number of days
+  under **Utilities → System Logs → Log retention** (**Sign-ins (IP and
+  browser)**); `0` keeps them for ever.
 - **Active sessions**, with a button to sign out each other session. The list
   needs the database session driver; with another driver it is not shown.
 - **Phone Verification**, when you have switched on Twilio SMS codes or
@@ -159,10 +252,31 @@ These are under **Setup → General Settings**, on the **Notifications** tab
 
 - **Email Verification**: *New customers must confirm their email address* is
   on by default. They can sign in and look around either way, but an
-  unconfirmed address is stopped at the checkout. Existing accounts are not
-  affected. The confirmation email carries a **Confirmation code**, valid
-  for 15 minutes (five wrong tries end it), and a link valid for 24 hours.
-  The link only confirms the address; the customer still signs in as usual.
+  unconfirmed address is stopped at the checkout and cannot open a ticket,
+  from the ticket form or from the contact form while signed in. Existing
+  accounts are not affected. The confirmation email carries a **Confirmation
+  code**, valid for 15 minutes (five wrong tries end it), and a link valid
+  for 24 hours. The link only confirms the address; the customer still signs
+  in as usual.
+
+    Until a sign-up has confirmed its address, that address gets the
+    confirmation email and nothing else. The welcome email waits and is sent
+    once the address is confirmed, by the code, the link, a password-reset
+    link, or signing in with Google or GitHub. The forgot-password form sends
+    at most one email a day to such an address, the confirmation email
+    counted. Accounts staff create in the admin area, and logins that
+    existed before PNLCS 1.37.0, are not held back this way.
+- **Tor network**: *Refuse sign-ups, password resets, contact messages and
+  new tickets from the Tor network*. Off by default. On, the sign-up form,
+  the forgot-password form, the contact form, the new-ticket form and the
+  checkout of a visitor who is not signed in refuse a request from a Tor exit
+  address, and the form comes back saying so. Signing in, browsing and paying
+  stay open. The list of exit addresses comes from the Tor Project (IPv4
+  only); it is downloaded when you save with the switch on and every hour
+  after that, and the card shows how many addresses it holds and when it was
+  downloaded. Nothing is downloaded while the switch is off, and with no list
+  nobody is refused. It is not part of
+  [fraud screening](fraud-screening.md): it gives no order a score.
 - **Social Login**: let customers sign in with Google or GitHub. Each needs
   an OAuth client ID and secret; the section shows the redirect address to
   register with the provider.

@@ -13,6 +13,9 @@ sources:
   - app/Http/Controllers/Admin/ServerSyncController.php
   - app/Http/Controllers/Admin/ClientController.php
   - resources/views/admin/config/server-sync.blade.php
+  - app/Console/Commands/UsagePollingCommand.php
+  - app/Services/Module/ModuleUsage.php
+  - resources/views/admin/services/show.blade.php
 ---
 
 # Plesk hosting accounts
@@ -98,7 +101,7 @@ A service that has a customer id but no subscription id still acts on the whole 
 
 **Change package** moves the subscription to the new product's plan. A reseller moves only to another reseller plan (`reseller` → `switch-subscription`); a reseller cannot become a subscription, nor a subscription a reseller. When the new product has no plan chosen, the module sends the **new product's name** as the plan name, so name the product after the plan or choose a plan on it. Without a customer id or subscription id, it fails with "Missing server, domain ID, or plan name."
 
-**Usage** is read every hour by `pnlcs:usage-polling`, one call per active service: `disk_space` and `traffic`, converted from bytes to MB. The figures are the whole customer's (or reseller's), not one subscription's. A service with no customer id, such as a linked subscription the Plesk administrator or a reseller owns, is skipped. No disk or bandwidth limit is recorded, so overage billing compares against the product's own disk and bandwidth figures.
+**Usage** is read every hour by `pnlcs:usage-polling`, one call per active service: `disk_space` and `traffic`, converted from bytes to MB. The figures are the whole customer's (or reseller's), not one subscription's. A service with no customer id, such as a linked subscription the Plesk administrator or a reseller owns, has nothing read for it; like a service Plesk returns no statistics for, it keeps the figures it had and is counted as an error in the command's output. Staff see the figures in the **Resource Usage** card on the service's page. No disk or bandwidth limit is recorded, so overage billing compares against the product's own disk and bandwidth figures.
 
 ### Existing subscriptions
 

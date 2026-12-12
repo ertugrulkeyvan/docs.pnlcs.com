@@ -13,6 +13,10 @@ sources:
   - modules/Servers/Proxmox/ProxmoxModule.php
   - modules/Servers/Panelica/PanelicaModule.php
   - modules/Servers/HestiaCP/HestiaCPModule.php
+  - app/Contracts/ModuleManifestInterface.php
+  - app/Services/Module/ModuleManifestResolver.php
+  - app/Services/Module/ModuleUsage.php
+  - app/Console/Commands/UsagePollingCommand.php
 ---
 
 # Module migration
@@ -35,7 +39,7 @@ change of its own:
 | proxmox | platform | its server settings (node, pool, VM id range, backup storage, capacity alert, cloud-init vendor file, IPv4 pool, TLS check) as `server` fields with a cross-field check in `validateConfig()`, and its product card as a `ModuleProductPanelInterface` card |
 | panelica | platform | its server TLS switch as a `server` field, and its product card as a `ModuleProductPanelInterface` card |
 | hestiacp | platform | nothing beyond the standard server fields: it declares an empty schema and `kind` `none` credentials, so the usual credential checks apply |
-| cpanel, plesk, directadmin, aapanel, vultr, custom, panelicalicense | legacy | nothing needed: they use only the standard server fields |
+| cpanel, plesk, directadmin, aapanel, vultr, custom, panelicalicense | legacy | no settings: they use only the standard server fields |
 | gateways, registrars, SSL modules | legacy | their own scopes, which PNLCS does not read yet |
 
 The settings kept their names and storage: Proxmox server settings are still
@@ -48,6 +52,28 @@ form never shows; they read the standard `username`, `password` and
 `access_hash` columns of the server. Such a module needs no platform schema
 until it gains a setting that is not one of those standard fields. Declaring
 one anyway would duplicate the credentials, so it is deliberately not done.
+
+### On the module manifest
+
+The report above only says whether a module declares **settings**. Since
+PNLCS 1.36.0 a module can also declare its server form, its option sources and
+its usage figures on the [module manifest](modules-platform.md#the-module-manifest),
+and a module listed as *legacy* above may well do so. Where the built-in
+server modules stand in PNLCS 1.37.0:
+
+| Modules | Server-form profile | Usage |
+|---|---|---|
+| hestiacp, cpanel, plesk, directadmin | on the manifest | on the manifest (`UsageProvider`): disk and bandwidth, read by the hourly poll in place of `usageUpdate()` |
+| panelica, proxmox, aapanel, vultr | on the manifest | their own `usageUpdate()`, as before |
+| custom | none: the generic server form | none |
+| panelicalicense | none: it has no server record | none |
+
+The server form's own table of types now holds only the generic entry and
+CyberPanel, a type from older installations that has no module. No built-in
+module lists option sources, and none implements the older
+`ModuleServerFormInterface`, `ModuleOptionSourceInterface` or
+`ModuleUsageInterface`; those stay for third-party modules
+(`ModuleUsageInterface` is deprecated and to be removed in PNLCS 2.0).
 
 ## Waves
 
@@ -62,30 +88,43 @@ module can use the platform from the start.
 | W4 | gateways | `gateway` scope, with every payment case working as before ahead of the switch |
 | W5 | registrars, SSL modules | `registrar` / `ssl` scope |
 | W6 | addons, widgets, reports | addon settings and capabilities |
+| W7 | built-in server modules | the module manifest, one capability at a time: server-form profile (done for all eight that have a server form of their own), usage (done for hestiacp, cpanel, plesk, directadmin), option sources |
 
 ## Mechanism
 
-The steps planned for each module are
-`legacy → shadow → dual → new → legacy removed`:
-
-- **shadow**: both forms are drawn and compared while the legacy one is used.
-- **dual**: values are written to both places.
-- **new**: the platform's form and storage are used.
-- **legacy removed**: after two minor releases in which old values are still
-  read as a fallback.
-
-These are steps a maintainer takes by hand, one change at a time; PNLCS has no
-setting for them. What the code does provide:
-
-- For product settings, the fallback to old top-level values in
-  `config_options` (see [Scopes](modules-platform.md#scopes)).
+- A module declares its fields in `configSchema()`; from then on PNLCS draws
+  and stores them.
+- For product settings, PNLCS keeps reading an old top-level value of the
+  same name in `config_options` (see [Scopes](modules-platform.md#scopes)).
+  The fallback has no end date.
 - `php artisan module:migrate-config <name>` (a dry run) and `--apply`, which
   copies those old product values into `config_options['modules'][<name>]` and
   leaves the old keys in place.
+- There is no mode that runs the old and the new form side by side; the test
+  below stands in for it.
 
 A module is not switched to the platform without a test showing that both paths
 give the same fields, the same validation, the same stored values and the same
 calls to the remote system.
+
+## Moving a capability to the manifest
+
+The manifest needs no migration steps and no stored data changes. For each
+capability:
+
+1. Implement `ModuleManifestInterface` and return the member from
+   `manifest()`: a `ServerFormProfile`, the list of option sources, or a
+   `UsageProvider`.
+2. Remove the older interface for that capability in the same change, or keep
+   it: while both are there the manifest's member is the one used.
+3. For usage, move the reading out of `usageUpdate()` into `snapshot()`. Once
+   the manifest names a provider, the hourly poll no longer calls
+   `usageUpdate()` for that module, so name the `legacy_used` /
+   `legacy_limit` columns on the metrics to keep `disk_usage`, `disk_limit`,
+   `bw_usage` and `bw_limit` filled.
+4. Check with `php artisan module:check` and a test that compares the old and
+   the new answer (`tests/Feature/ModuleManifestTest.php` and the
+   `*UsageProviderTest.php` tests of the built-ins show how).
 
 ## Adding a module-specific setting to a built-in
 

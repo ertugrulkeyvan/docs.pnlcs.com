@@ -110,7 +110,7 @@ Use this for "run your own stack" plans where a domain would be meaningless.
 
 **Setup → Products/Services → New Product**, then set:
 
-1. **Server Type** → `panelica`, and save. The product's edit page opens,
+1. **Server Module** → **Panelica**, and save. The product's edit page opens,
    with the rest below.
 2. **Panelica Resources** section, one of:
     - **Managed mode** ticked: on provisioning PNLCS builds a matching panel

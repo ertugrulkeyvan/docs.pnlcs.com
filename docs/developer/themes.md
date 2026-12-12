@@ -3,6 +3,8 @@ sources:
   - app/Services/ThemeManager.php
   - app/Services/ThemeService.php
   - app/Support/ThemeInfo.php
+  - app/Support/LegalDocuments.php
+  - app/Http/Controllers/LegalController.php
   - app/Services/Updates/Preflight.php
   - themes/
 ---
@@ -66,6 +68,38 @@ themes/
   Appearance screen. `dark_colors`, `fonts` and `supports` are read from the file
   but nothing in PNLCS uses them yet: set fonts with the typography tokens in
   `colors`.
+
+## Legal documents
+
+A theme may publish legal documents in another language without changing the
+core controller. Add a `legal` block to `theme.json`:
+
+```json
+"legal": {
+    "locales": ["pl"],
+    "revised": "2026-11-28",
+    "documents": {
+        "terms": {"pl": ["Regulamin świadczenia usług", "Zasady korzystania z usług."]},
+        "privacy": {"pl": ["Polityka prywatności", "Jakie dane przetwarzamy i dlaczego."]}
+    }
+}
+```
+
+- `locales`: the visitor locales the theme answers for, written as PNLCS
+  writes the language code (`pl`, `pt-br`); the core keeps `en` and `tr`.
+  The block is read from the active theme only.
+- `documents`: only **existing** slugs (see `LegalController::DOCUMENTS`);
+  a new slug is ignored, so a theme cannot add a route by naming one.
+- Each entry is `[title, description]`. A malformed entry is ignored and the
+  built-in metadata is used.
+- Body views live in `views/legal/<locale>/<slug>.blade.php`, like the core
+  `legal/en/...` and `legal/tr/...` views. A document with no body view in a
+  declared locale shows the English body.
+- `revised` is the effective date printed on the documents, as `YYYY-MM-DD`;
+  leave it out, or write it any other way, and the core date is kept.
+
+The core reads the block as data (JSON), never executes theme code. A document
+without an entry for the visitor's locale falls back to English or Turkish.
 
 ## Replacing views
 

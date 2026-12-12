@@ -8,6 +8,9 @@ sources:
   - app/Http/Controllers/Admin/ProductController.php
   - resources/views/admin/config/servers.blade.php
   - resources/views/client/services/show.blade.php
+  - app/Console/Commands/UsagePollingCommand.php
+  - app/Services/Module/ModuleUsage.php
+  - resources/views/admin/services/show.blade.php
 ---
 
 # DirectAdmin hosting accounts
@@ -83,7 +86,7 @@ The username and password are saved on the service, and the username in its modu
 
 **Change package** uses the new product's package. When the new product has none, the module sends the **new product's name** as the package name. Without a username or package it fails with "Missing server, username, or package name."
 
-**Usage** is read every hour by `pnlcs:usage-polling`, two calls per active service: disk and bandwidth used from `CMD_API_SHOW_USER_USAGE` (`quota` and `bandwidth`, in MB), and the limits from `CMD_API_SHOW_USER_CONFIG` when they are numbers. An `unlimited` limit is not stored.
+**Usage** is read every hour by `pnlcs:usage-polling`, two calls per active service: disk and bandwidth used from `CMD_API_SHOW_USER_USAGE` (`quota` and `bandwidth`, in MB), and the limits from `CMD_API_SHOW_USER_CONFIG` when they are numbers. An `unlimited` limit is not stored. A service with no stored username, or one DirectAdmin returns no usage for (a user that is gone, for example), keeps the figures it had and is counted as an error in the command's output. Staff see the figures in the **Resource Usage** card on the service's page.
 
 ### Not supported
 

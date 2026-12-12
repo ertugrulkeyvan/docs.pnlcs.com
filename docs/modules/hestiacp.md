@@ -8,6 +8,10 @@ sources:
   - app/Http/Controllers/Admin/ProductController.php
   - resources/views/admin/config/servers.blade.php
   - resources/views/client/services/show.blade.php
+  - app/Console/Commands/UsagePollingCommand.php
+  - app/Services/Module/ModuleUsage.php
+  - app/Http/Controllers/Client/ServiceController.php
+  - resources/views/admin/services/show.blade.php
 ---
 
 # HestiaCP hosting accounts
@@ -87,7 +91,7 @@ The username and password are saved on the service, and the username in its modu
 
 **Change package** uses the new product's package. If the new product has none, it fails with "No hestia_package configured in product."
 
-**Usage** is read every hour by `pnlcs:usage-polling`, with one `v-list-users` call per server. Disk used (`U_DISK`), bandwidth used (`U_BANDWIDTH`), disk limit (`DISK_QUOTA`) and bandwidth limit (`BANDWIDTH`) are stored in MB when they are numbers; an `unlimited` limit is not stored.
+**Usage** is read every hour by `pnlcs:usage-polling`, with one `v-list-users` call per server. Disk used (`U_DISK`), bandwidth used (`U_BANDWIDTH`), disk limit (`DISK_QUOTA`) and bandwidth limit (`BANDWIDTH`) are stored in MB when they are numbers; an `unlimited` limit is not stored. A service whose user is not in that list keeps the figures it had and is counted as an error in the command's output. Staff see the figures in the **Resource Usage** card on the service's page.
 
 ### Not supported
 
@@ -96,7 +100,7 @@ The username and password are saved on the service, and the username in its modu
 
 ## What the customer sees
 
-The service page shows the server name, the HestiaCP username, and the server's hostname and IP address. It also shows the account's disk used (against its quota) and bandwidth used, read live from HestiaCP with `v-list-user`. The welcome email can include the username and password through the `service_username` and `service_password` merge fields.
+The service page shows the server name, the HestiaCP username, and the server's hostname and IP address. The welcome email can include the username and password through the `service_username` and `service_password` merge fields.
 
 ## Error messages
 

@@ -14,6 +14,8 @@ sources:
   - resources/views/admin/config/gateways.blade.php
   - app/Services/ServicePayMethod.php
   - resources/views/client/services/show.blade.php
+  - app/Services/PaymentFeeService.php
+  - app/Services/InvoiceService.php
 ---
 
 # Payment Gateways
@@ -53,6 +55,31 @@ to 60 characters.
 
 An order of free products only, with nothing to pay, does not ask for a
 payment method: checkout says "This order is free: there is nothing to pay."
+
+## Payment fees
+
+A gateway can charge the customer a fee for paying with it. Every gateway
+card has **Fixed payment fee** (an amount in your default currency) and
+**Percentage payment fee (%)**. Fill in one or both; left empty, which is the
+default, there is no fee.
+
+- The fee is worked out on what is left to pay: the fixed amount plus the
+  percentage of it.
+- Checkout and the invoice page in the client area show each method's fee
+  and the total with it before the customer chooses.
+- The fee goes on the invoice as a line of its own, *Payment fee:* and the
+  gateway's name, taxed at the rate the invoice's own lines carry. When the
+  customer picks another method before paying, the line is replaced with that
+  method's fee, or removed if it has none.
+- Paying from the credit balance carries no fee. When credit covers part of
+  an invoice, the fee is worked out on the rest only.
+- When you record a payment with another gateway than the one the fee was
+  worked out for, the unpaid fee line is taken off first. Recording it as
+  **Manual** leaves the line on.
+- A payment for several invoices at once carries no fee.
+- On a refund the fee stays with you: it is not part of what can be
+  refunded. Tick **Refund the fee with the payment** on the gateway's card to
+  refund it too.
 
 ## Webhooks
 
@@ -131,6 +158,9 @@ the invoice's.
    transfer: a short code such as `INV34` (the prefix and the invoice's
    ID). Change the prefix under **Setup → General Settings → Invoicing →
    Billing currency → Payment reference prefix** (default `INV`, up to 8 characters).
+   To have customers write the invoice number instead, set **Bank transfer
+   reference** on the same card to *Invoice number*; this suits short
+   numbers such as `F270001`.
 3. After paying, a customer can send a **payment notification** from the
    invoice, with a receipt if they like. The invoice shows **Payment Pending**
    until you decide.
@@ -328,3 +358,15 @@ there; the other gateways write to the application log file instead.
 A paid invoice can be refunded, fully or in part, from its page in the admin
 area. Gateway payments go back through the gateway; bank transfers are
 refunded outside PNLCS and recorded.
+
+With **Issue a credit note on refund** on (**Setup → General Settings →
+Invoicing → Invoices**, off by default), a refund on a numbered VAT invoice also
+issues its credit note: an invoice in the same series with the invoice's lines
+in the negative (each in proportion for a partial refund), paid as it is
+issued, naming the invoice it credits in its notes and linked to it on both
+admin pages. The credit notes on one invoice never add up to more than the
+invoice. A refund on a paid proforma credits the VAT invoice issued from it;
+a proforma with no VAT invoice gets none. The customer receives the credit
+note by email as a PDF, through the **Credit Note** email template. If the
+credit note cannot be issued, the refund still stands and the error is logged.
+See [Credit notes](invoices.md#credit-notes).

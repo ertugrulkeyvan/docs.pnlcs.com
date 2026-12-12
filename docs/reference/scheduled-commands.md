@@ -14,6 +14,10 @@ sources:
   - modules/Addons/BankPayments/BankPaymentsServiceProvider.php
   - app/Services/UnsuspendOnPaymentService.php
   - app/Listeners/UnsuspendOnPaymentListener.php
+  - app/Services/InvoiceGenerationService.php
+  - app/Services/ClosedTicketPruner.php
+  - app/Services/TorExitList.php
+  - app/Services/Module/ModuleUsage.php
 ---
 
 # Scheduled Commands
@@ -37,12 +41,15 @@ Times are UTC: PNLCS fixes its time zone to UTC, whatever the server's own time 
 | Command | When | What it does |
 |---|---|---|
 | `pnlcs:currency-update` | daily 05:30 | Updates exchange rates against the default currency, then the rate of the official rate source chosen on **Setup → General Settings**, if any (with NBP and a PLN shop, NBP's table sets the rates first). Skipped while **Update exchange rates every day** (**Setup → Currencies**) is off; it is on by default. `--force` runs it anyway |
-| `pnlcs:generate-invoices` | daily 06:00 | Raises renewal invoices for services, addons and domains coming due |
+| `pnlcs:tax-rates-update` | daily 05:20 | Writes the standard VAT rate of each EU country on that country's default tax rule, from the European Commission's database, and emails staff each change. The shop's own country is reported, never changed. Does nothing until **Keep the EU countries' VAT rates up to date** is ticked on **Setup → Tax Rules**; it is off by default. `--dry-run` shows the differences, `--force` runs it anyway |
+| `pnlcs:included-domains` | daily 05:50 | Renews at the registrar the domains a product renews free, 14 days before they are due, and gives a domain its list price back once its service no longer qualifies |
+| `pnlcs:generate-invoices` | daily 06:00 | Raises renewal invoices for services, addons and domains coming due; as drafts while **Prepare renewal invoices as drafts, issued by staff** is ticked (**Setup → General Settings → Invoicing**). Only one invoice run works at a time: while another is under way (the admin's button or the API), this one does nothing |
 | `pnlcs:mark-overdue` | daily 06:30 | Marks unpaid invoices past their due date as overdue |
 | `pnlcs:auto-charge` | daily 06:45 | Charges stored cards for due invoices; does nothing until **Automatic Payment** is switched on (**Setup → General Settings**) |
 | `pnlcs:auto-charge --rescue` | every 15 minutes | Finishes card charges a crashed run left halfway; collects nothing new, and does nothing while automatic payment is off |
 | `pnlcs:apply-late-fees` | daily 07:30 | Adds late fees to overdue invoices, if late fees are set up |
 | `pnlcs:payment-reminders` | daily 08:00 | Emails reminders for invoices coming due and overdue |
+| `pnlcs:renewal-notice` | daily 09:30 | On the **Renewal notice day** (**Setup → General Settings → Invoicing**; off by default), emails each customer what the next billing day will invoice, once a month. Does nothing on other days, or without a **Consolidated billing day**. `--dry-run` lists it on any day |
 | `pnlcs:unsuspend-on-payment` | every 30 minutes | Unsuspends services suspended for non-payment once nothing is left unpaid; a payment notice or a part payment is not enough. A paid invoice already does this the moment the payment is booked; this run catches what that missed, such as a service that was still waiting on another debt |
 | `pnlcs:cc-expiry-alerts` | monthly, on the 1st at 00:00 | Tells customers whose stored card expires this month or next |
 | `pnlcs:detach-payment-methods` | every 5 minutes | Asks the gateway to forget cards customers removed |
@@ -53,9 +60,9 @@ Times are UTC: PNLCS fixes its time zone to UTC, whatever the server's own time 
 |---|---|---|
 | `pnlcs:process-cancellations` | daily 02:00 | Carries out cancellation requests that are due |
 | `pnlcs:auto-suspend` | daily 07:00 | Suspends services whose invoice has been overdue longer than **Suspend after (days overdue)** (**Setup → General Settings → Automation**, default 3, or the product's own days; a product set to `-1` is never suspended). With **Suspend only the services on the overdue invoice** ticked, only those services; otherwise every active service of the client |
-| `pnlcs:auto-terminate` | daily 08:00 | Terminates services suspended over an unpaid invoice for longer than **Terminate after (days suspended)** (default 30); a service staff suspended for another reason is left alone. Does nothing until **Automatically terminate services suspended for non-payment** is ticked on the same card, except for products that keep their own termination days |
+| `pnlcs:auto-terminate` | daily 08:00 | Terminates services suspended over an unpaid invoice for longer than **Terminate after (days suspended)** (default 30); a service staff suspended for another reason is left alone. Does nothing until **Automatically terminate services suspended for non-payment** is ticked on the same card, except for products that keep their own termination days. A product with **Notice before termination (days)** has its customer emailed the date the service ends that many days ahead; the service is not terminated before that date, or while that email could not be sent |
 | `pnlcs:module-queue` | every 5 minutes | Retries server actions that failed (create, suspend, unsuspend, terminate, renew): after 5, 10, 20, then 40 minutes, five attempts in all. A module can ask for its own delay (at most a day) or say a failure is not worth retrying |
-| `pnlcs:usage-polling` | hourly | Reads disk and bandwidth use from the servers, for usage display and overage billing |
+| `pnlcs:usage-polling` | hourly | Reads disk and bandwidth use from the active servers, for usage display and overage billing. A module that declares its own usage metrics is asked for them service by service instead |
 | `pnlcs:proxmox-tasks` | every minute | Moves on Proxmox reinstalls, restores, snapshot rollbacks and image downloads that are under way ([Sell VPS on Proxmox](../guides/sell-vps-on-proxmox.md)) |
 | `pnlcs:proxmox-capacity` | hourly | Tells staff, once a day per node and resource, when the guests on a Proxmox node have been given more of its memory or disk than the server's **Capacity alert (%)** (80 unless set; 0 never) ([Running VPS](../guides/proxmox/running-vps.md#capacity)) |
 | `pnlcs:addon-executions:process` | every 5 minutes | Carries out the product add-on fulfilment steps that are waiting or due for a retry. Does nothing while `ADDONS_FULFILLMENT_ENABLED` is off, the default ([Add-on executor](../developer/addon-executor.md)) |
@@ -68,7 +75,7 @@ Times are UTC: PNLCS fixes its time zone to UTC, whatever the server's own time 
 | `pnlcs:domain-sync` | 03:00–06:00 every 15 min | Takes a batch of domains each run (**Domains per sync run** on **Setup → General Settings → Domains**, default 100, with **Delay between domains (ms)** between registrar calls), the longest unchecked first, and checks each one at most once a day. Reads expiry, status, lock and nameservers from the registrars, and fills a missing registration date from the registrar or RDAP. A due date that was the same as the old expiry date moves with a corrected expiry; one set apart from it stays. Every run also moves domains past their expiry date through the extension's grace and redemption periods, whether or not the batch reached them and whatever their registrar (the dry run skips this) |
 | `pnlcs:registrar-balance` | 08:00 and 20:00 | Warns when the prepaid balance at the watched registrar falls to the floor |
 | `pnlcs:ssl-expiry-check` | daily 09:00 | Warns about certificates about to expire |
-| `pnlcs:domain-renewal-reminders` | daily 09:15 | Emails customers whose domains are about to expire |
+| `pnlcs:domain-renewal-reminders` | daily 09:15 | Emails customers whose domains are about to expire. Does nothing while **Email customers before their domains expire, and in the grace period** is unticked (**Setup → General Settings → Domains**); it is on by default |
 | `pnlcs:ssl-status-poll` | every 5 minutes | Checks pending certificate orders with the SSL provider |
 
 ### Support and upkeep
@@ -76,11 +83,12 @@ Times are UTC: PNLCS fixes its time zone to UTC, whatever the server's own time 
 | Command | When | What it does |
 |---|---|---|
 | `DailyCronJob` hook | daily 00:10 | Runs the `DailyCronJob` hook, for addons that need a daily task (shown as `hook:DailyCronJob`) |
-| `pnlcs:prune-logs` | daily 03:45 | Deletes old log entries ([below](#log-retention)) |
+| `pnlcs:prune-logs` | daily 03:45 | Deletes old log entries and, when set, old closed tickets or their attachments ([below](#log-retention)) |
 | `pnlcs:db-backup` | daily 04:30 | Backs up the database ([Backups](../install/backups.md)) |
 | `pnlcs:update-check` | daily 05:10 | Looks for a newer PNLCS release on the chosen channel and says so; installs nothing ([Updating](../install/updating.md)) |
 | `pnlcs:mail-import` | every 5 minutes | Turns email in support mailboxes into tickets |
 | `pnlcs:ticket-escalation` | every 15 minutes | Applies your ticket escalation rules |
+| `pnlcs:tor-exit-list` | hourly, at 17 minutes past | Downloads the Tor Project's list of exit addresses. Scheduled only while **Refuse sign-ups, password resets, contact messages and new tickets from the Tor network** is ticked (**Setup → General Settings → Security**), off by default. A download that fails keeps the previous list |
 | `pnlcs:ticket-auto-close` | hourly | Closes tickets in a status marked **Close automatically when inactive** once they have had no reply for **Close inactive tickets after (hours)** (**Setup → Ticket Statuses**). Off while that is `0`, the default |
 | `pnlcs:update --from-request` | every minute, even in maintenance | Runs the check or update an administrator asked for on **Setup → Updates**; does nothing otherwise |
 | `pnlcs:update-rollback --abandoned` | every minute, even in maintenance | Self-healing: rolls back an update whose process died part way and brings up a finished one left in maintenance; does nothing otherwise ([Updating](../install/updating.md)) |
@@ -116,10 +124,17 @@ you want queued jobs to go out instantly; see
 | Payment webhooks | 90 days |
 | Activity log | 365 days |
 | Domain searches | 90 days |
+| Sign-ins (IP and browser) | 365 days |
 | Module queue (finished) | 30 days |
 
 From the module queue only completed and cancelled entries are removed; work
 still waiting and failed entries are kept.
+
+The same run applies the **Closed tickets** card on that page. **What to
+remove** is **Nothing, keep them** (the default), **Only the attachments**
+or **The whole ticket**; **Days after closing** is 365 unless changed, and
+`0` keeps them for ever. A ticket's age counts from its last change. The card
+shows what a run would remove now, and **Prune now** removes it at once.
 
 ## Running a command by hand
 
@@ -129,7 +144,10 @@ From the PNLCS directory, as the web server user:
 php artisan schedule:list                     # everything scheduled, with the next run time
 php artisan pnlcs:db-backup
 php artisan pnlcs:currency-update --force
-php artisan pnlcs:prune-logs --dry-run        # --table=emails for one log
+php artisan pnlcs:prune-logs --dry-run        # --table=emails for one log, --table=tickets for closed tickets
+php artisan pnlcs:renewal-notice --dry-run    # what the notice would say, on any day
+php artisan pnlcs:tax-rates-update --dry-run  # VAT rates that differ
+php artisan pnlcs:included-domains --dry-run
 php artisan pnlcs:auto-suspend --dry-run      # what would be suspended
 php artisan pnlcs:auto-terminate --dry-run    # what would be terminated
 php artisan pnlcs:auto-charge --dry-run       # what would be charged

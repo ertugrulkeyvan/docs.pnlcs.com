@@ -15,6 +15,7 @@ sources:
   - app/Console/Commands/CurrencyUpdateCommand.php
   - routes/console.php
   - app/Services/ServicePayMethod.php
+  - app/Console/Commands/IncludedDomainsCommand.php
 ---
 
 # FAQ
@@ -40,8 +41,12 @@ extensions** (e.g. `.com, .net`) and, if you like, tick the billing cycles
 under **On these billing cycles** (none ticked means every cycle). **Offer a
 domain on the order form** must be on too. When a customer registers or
 transfers a domain of a listed extension with the product, the first year of
-the domain costs nothing; it renews at its normal price. With no extension
-listed, no domain is free.
+the domain costs nothing; it renews at its normal price. Tick **Renewals free
+too, while the service stays on one of these cycles** to renew it free as
+well: a daily task then renews the domain at the registrar 14 days before it
+is due, and the domain gets its list price back from the next renewal once
+the service ends or moves to another cycle. With no extension listed, no
+domain is free.
 
 ## How do I bring an existing customer/account into PNLCS?
 

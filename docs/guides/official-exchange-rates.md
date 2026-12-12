@@ -5,6 +5,7 @@ sources:
   - app/Http/Controllers/Admin/SettingController.php
   - app/Models/Invoice.php
   - resources/views/admin/settings/general.blade.php
+  - app/Services/InvoiceService.php
 ---
 
 # Official Exchange Rates
@@ -15,6 +16,8 @@ Bill customers in**), every invoice freezes the rate it was raised at. With an
 of the commercial rate feed, and the invoice prints where it came from: the
 publisher, the kind of rate, the publisher's own date and, where there is one,
 the bulletin number. An auditor can then check the number against the source.
+A [credit note](invoices.md#credit-notes) issued for a refund carries the
+rate and the source details of the invoice it credits.
 
 PNLCS ships two official sources: **TCMB** (Central Bank of the Republic of
 Turkey), for lira invoices from a US dollar shop, and **NBP** (National Bank

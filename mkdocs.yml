@@ -206,6 +206,7 @@ nav:
       - Add-on fulfilment: developer/addon-executor.md
       - Module settings platform: developer/modules-platform.md
       - Moving a module to the platform: developer/modules-migration.md
+      - "Decision record: module manifest": developer/adr/0001-module-manifest.md
       - Hooks: developer/hooks.md
       - Themes: developer/themes.md
       - Translations: developer/translations.md

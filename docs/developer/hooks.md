@@ -17,6 +17,10 @@ sources:
   - app/Console/Commands/DbBackupCommand.php
   - app/Console/Commands/CurrencyUpdateCommand.php
   - app/Console/Commands/DomainSyncCommand.php
+  - app/Console/Commands/TaxRatesUpdateCommand.php
+  - app/Services/ClientMergeService.php
+  - app/Services/TicketMergeService.php
+  - app/Services/InvoiceService.php
   - routes/console.php
 ---
 
@@ -75,7 +79,7 @@ properties are the parameters, and every name in the first column fires.
 ### Billing
 | Hook | Params | When |
 |---|---|---|
-| `InvoiceCreated` / `InvoiceCreation` (event) | invoice | new invoice generated (also the VAT invoice issued from a paid proforma) |
+| `InvoiceCreated` / `InvoiceCreation` (event) | invoice | new invoice generated (also the VAT invoice issued from a paid proforma). An invoice prepared as a draft fires it when staff issue it, not when the draft is made |
 | `InvoicePaid` (event) | invoice, transactionId | invoice fully settled (any payment source); fires again, without the event, for the VAT invoice issued from a paid proforma (an Add Funds proforma issues none) |
 | `InvoicePartiallyPaid` | invoice, amount, balance | partial payment recorded |
 | `InvoiceCancelled` (event) | invoice | an invoice was cancelled (admin, bulk action or API) |
@@ -136,9 +140,10 @@ properties are the parameters, and every name in the first column fires.
 | `UserLogin` / `ClientLogin` (event) | user, method, ipAddress, newDevice | a client-area user signed in (`method`: `password`, `google` or `github`; `newDevice`: first sign-in from this device for a user seen before) |
 | `ClientEdit` | client, userid, changes, olddata | a client's own details changed (not the balance or login stamps) |
 | `ClientDelete` | client, userid | a client is about to be deleted |
-| `TicketOpened` / `TicketOpen` (event) | ticket, isAdmin | ticket opened (isAdmin: opened by staff) |
+| `AfterClientMerge` | from, into, fromUserID, toUserID | staff merged client `from` into `into` (both `App\Models\Client`; the two ids are theirs, under the WHMCS names). It runs after the core's own records have moved and `from` is closed, so a module moves the rows it keeps per client in its own tables here. Merging is off by default (**Allow merging client accounts** under **Setup → General Settings → Invoicing → Invoices**) |
+| `TicketOpened` / `TicketOpen` (event) | ticket, isAdmin | ticket opened (isAdmin: opened by staff). A ticket staff split off from another fires it only when they tick **Tell the customer** |
 | `TicketReplied` (event) | ticket, replyMessage, isStaffReply | ticket reply added |
-| `TicketClosed` / `TicketClose` (event) | ticket, byClient | ticket closed by staff, by the customer (`byClient`) or by the auto-close task |
+| `TicketClosed` / `TicketClose` (event) | ticket, byClient | ticket closed by staff, by the customer (`byClient`) or by the auto-close task; also a ticket that was still open when it was merged into another |
 
 ### Mail and downloads
 | Hook | Params | When |
@@ -152,6 +157,7 @@ properties are the parameters, and every name in the first column fires.
 | `DailyCronJob` | — | once a day (00:10, scheduler) |
 | `AfterDatabaseBackup` | file, size | the database backup was written |
 | `CurrencyRatesUpdated` | base, updated, missing | the daily exchange-rate update ran (`base`: currency code; `updated`, `missing`: lists of codes) |
+| `TaxRatesUpdated` | source, changed, missing | the daily EU VAT rate update (05:20, off by default) ran and wrote its result; not on a dry run or when no source answered (`source`: where the rates came from; `changed`: a list of `country`, `from`, `to`; `missing`: country codes no rate was found for) |
 | `SitemapUrls` | — | `/sitemap.xml` is built; return a list of absolute `http(s)` URLs, or of `['loc' => ..., 'lastmod' => ...]` arrays, to add them |
 
 ## Debugging

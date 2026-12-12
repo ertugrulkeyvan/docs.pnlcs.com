@@ -16,6 +16,7 @@ sources:
   - resources/views/admin/settings/general.blade.php
   - resources/views/pdf/invoice.blade.php
   - routes/console.php
+  - app/Services/InvoiceService.php
 ---
 
 # Currencies and Exchange Rates
@@ -141,6 +142,9 @@ fixed on the day the invoice was created. Reprinting it later shows the same
 figure. The one exception is an unpaid **Add Funds** invoice with nothing paid
 on it: it takes the day's rate again when the customer opens it or starts a
 payment, so old balance cannot be bought at an old rate.
+
+A [credit note](invoices.md#credit-notes) carries the billing currency and
+the rate of the invoice it credits, not the day's rate.
 
 PNLCS picks the billing currency in this order:
 

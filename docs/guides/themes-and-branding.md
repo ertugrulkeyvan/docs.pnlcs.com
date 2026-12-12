@@ -10,6 +10,7 @@ sources:
   - database/seeders/HomepageSectionSeeder.php
   - app/Listeners/BrandEmailSubject.php
   - themes/
+  - app/Support/LegalDocuments.php
 ---
 
 # Themes & Branding
@@ -95,5 +96,13 @@ Two related switches are in **Setup → General Settings → Company**, in the
 Point the domain your customers should use (for example `example.com`) at
 your PNLCS server, and set `APP_URL` in `.env` to it. The client area then
 lives entirely on your own domain.
+
+## Legal documents in another language
+
+The built-in legal documents at `/legal` are written in English and Turkish.
+A theme can publish them in more languages, with a `legal` block in its
+`theme.json` and the texts as views in the theme. This works only while that
+theme is active, and a theme cannot add a new document. See
+[Legal Pages and Consent](legal-pages.md#more-languages-through-a-theme).
 
 To build a theme of your own, see [Themes](../developer/themes.md).

@@ -57,7 +57,7 @@ Press **Add Promo Code** and fill in:
 | **Once per customer** | A customer who already has an order with this code cannot use it again. |
 | **New customers only** | Only for customers who have never ordered. |
 | **Existing customers only** | Only for customers who have ordered before. |
-| **Max Uses** | How many times the code can be claimed in total. `0` = unlimited. |
+| **Max Uses** | How many times the code can be claimed in total. `0` = unlimited. The limit is checked again at the moment the discount is written on the invoice, so it holds when several customers order at the same time: an order that comes after the last use gets no discount. |
 | **Start Date** | Optional. The code does not work before this day. |
 | **Expiry Date** | Optional. The code still works on its expiry date and stops the day after. |
 | **Applies to renewals as well** | See [First payment or renewals too](#first-payment-or-renewals-too). |
@@ -182,7 +182,9 @@ by staff.
   addon and press **Order**. The customer can pay the invoice, or you can
   accept the order by hand. The addon is *Pending* until then, and
   *Active* once its invoice is paid or its order accepted. Addons can only
-  be added to an **active** service whose next due date is still ahead.
+  be added to an **active** service whose next due date is still ahead. The
+  invoice's due date follows the client's payment terms
+  ([Invoices](invoices.md#due-dates-and-payment-terms)).
 - **The first invoice covers what is left of the paid period.** The addon
   takes the service's next due date as its own. Its first invoice charges
   the addon's price × the days from today to that date ÷ the length of the
@@ -193,7 +195,9 @@ by staff.
   list of addons shows the first payment and the full price before you
   order. From the service's due date on, the addon renews at its full price.
 - **Renewals.** An addon is renewed on its own due date, on the same
-  renewal invoice as the customer's other items. It renews only while it is
+  renewal invoice as the customer's other items. Staff can also bill it by
+  hand, on its own or with other items
+  ([Invoices](invoices.md#bill-a-clients-services-add-ons-and-domains)). It renews only while it is
   active and its service is not pending, terminated or cancelled, has
   auto-renew on, and has no cancellation request waiting. Changing the
   service's next due date by hand (on its page or through

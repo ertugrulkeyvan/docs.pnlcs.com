@@ -81,7 +81,9 @@ Staff can convert after the Valid Until date.
 
 - One line per quote line, at quantity × unit price minus discount, taxed
   where the quote line was marked **Taxable**.
-- Due **30 days** after the quote is accepted.
+- Due **30 days** after the quote is accepted. This is fixed: the general
+  due-date settings and a client's own
+  [payment terms](invoices.md#due-dates-and-payment-terms) do not apply to it.
 - One quote gives one invoice. Pressing **Convert to Invoice** again opens
   the same invoice. Only if that invoice was cancelled or refunded does a
   new one get raised.

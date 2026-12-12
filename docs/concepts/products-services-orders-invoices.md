@@ -56,7 +56,9 @@ A **product** is an entry on your price list. It defines:
   none ticked allows any package of the same module)
 - Optional **configurable options**, **add-ons**, a **free domain** (the first
   year of a domain registered or transferred with it, for the extensions and
-  cycles you choose), welcome email, and stock limits
+  cycles you choose; with **Renewals free too, while the service stays on one
+  of these cycles** ticked, off by default, its renewals as well), welcome
+  email, and stock limits
 
 A product is a *template*. Nothing is billed or provisioned until a customer
 actually orders it.
@@ -78,6 +80,19 @@ its own, and becomes active when that order is accepted (usually by paying
 the invoice); see
 [Product addons](../guides/promotions-and-addons.md#how-addons-are-sold-and-billed).
 
+In the EU a consumer can withdraw from a distance contract within 14 days, and
+for contracts concluded from 19 June 2026 the seller must offer an online way
+to do it (Directive (EU) 2023/2673). With **Online withdrawal for consumers**
+on (**Setup → General Settings → Company → Terms and Privacy**, off by
+default), a private customer sees
+"withdraw from the contract here" in the client area for 14 days from each
+order, until midnight of the fourteenth day. A page names the order and what
+it covers; confirming records when and from which IP address the withdrawal
+arrived, opens a high-priority ticket for staff, and emails the customer at
+once with the date and time (the **Withdrawal Received** template, which
+cannot be switched off). Nothing is closed or refunded by itself: staff decide
+what the withdrawal covers and act on the ticket.
+
 Order statuses:
 
 | Status | Meaning |
@@ -91,6 +106,11 @@ A cancelled or fraud order can be put back with **Set back to Pending** on the
 order's page: its cancelled invoice is reopened (what was paid on it is owed
 again), and services that the fraud verdict suspended are switched back on.
 
+Cancelling an order closes its invoice only when it is not paid in full. A
+paid invoice stays paid, and the money is owed back: staff are told by email
+and through the `order.refund_due` notification event, and the order page says
+how much is owed until the refund is recorded on the invoice.
+
 ## Invoice — the bill
 
 An **invoice** is generated for the order and later for each renewal. It carries
@@ -98,7 +118,7 @@ line items, tax, credit applied and a status:
 
 | Status | Meaning |
 |--------|---------|
-| **Draft** | Not issued yet. Only the API creates drafts ([createinvoice](../api/invoices.md#createinvoice) with `status=draft`). The customer does not see it, no email is sent and no credit is applied until it is published (`updateinvoice` with `status=unpaid`); reminders and automatic payment skip it |
+| **Draft** | Not issued yet, and not numbered until it is. Drafts come from the renewal run when **Prepare renewal invoices as drafts, issued by staff** is on ([Draft renewal invoices](../guides/invoices.md#draft-renewal-invoices)), or from the API ([createinvoice](../api/invoices.md#createinvoice) with `status=draft`). The customer does not see it, no email is sent and no credit is applied until it is issued (**Issue** in the admin area, or `updateinvoice` with `status=unpaid`); reminders and automatic payment skip it |
 | **Unpaid** | Awaiting payment |
 | **Partially Paid** | Some money received, a balance remains |
 | **Payment Pending** | A customer reported an offline (bank transfer) payment, awaiting your approval (the **Awaiting approval** tab on the invoice list) |
@@ -107,6 +127,10 @@ line items, tax, credit applied and a status:
 | **Collections** | Set only by hand (through the API); PNLCS never sets it. Still counts as owed, but gets no reminders and is never charged automatically |
 | **Cancelled** | Voided; anything already paid on it goes back to the client's credit |
 | **Refunded** | Everything paid on it was returned (after a partial refund a paid invoice stays *Paid*) |
+
+A refund can also issue a **credit note**, a document in the invoice series
+with the invoice's lines as negative amounts (off by default;
+[Credit notes](../guides/invoices.md#credit-notes)).
 
 Tax on an invoice follows **Setup → Tax Rules**: **Charge tax** off adds no
 tax at all (the rules are kept), and **Prices include tax** makes the price
@@ -152,8 +176,8 @@ Customers who own an active service of a product also get that product's
 
 The service is what **renews**. As the next due date approaches, PNLCS
 generates a renewal invoice (14 days before the due date by default; change
-it with **Raise renewal invoices** under **Setup → General Settings →
-Invoicing**); if it goes unpaid past your grace period, the
+it with **Raise renewal invoices (days before due)** under **Setup → General
+Settings → Invoicing**); if it goes unpaid past your grace period, the
 service is **suspended**, and, if you have turned automatic termination on,
 eventually **terminated**.
 

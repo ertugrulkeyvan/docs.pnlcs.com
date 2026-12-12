@@ -9,6 +9,9 @@ sources:
   - app/Support/TaxNotice.php
   - resources/views/admin/products/invoice-items.blade.php
   - resources/views/admin/invoices/create.blade.php
+  - app/Console/Commands/TaxRatesUpdateCommand.php
+  - app/Services/EuVatRates.php
+  - routes/console.php
 ---
 
 # Tax Rules
@@ -18,8 +21,8 @@ Rules** (the page is headed **Tax Configuration**).
 
 ## Charge tax, and prices that include it
 
-Two switches and a text box sit at the top of the page. **Save Changes**
-under them saves all three.
+Three switches and a text box sit at the top of the page. **Save Changes**
+under them saves all four.
 
 - **Charge tax** (on by default). Off: no tax is added to any order, invoice
   or quote, whatever the rules say. The rules are kept, so you can switch it
@@ -28,6 +31,8 @@ under them saves all three.
   prices. On: the price a customer sees is what they pay, and the invoice
   shows the tax contained in it (price × rate / (100 + rate)). Cart, invoice
   and quote all follow it.
+- **Keep the EU countries' VAT rates up to date** (off by default). See
+  [EU VAT rates kept up to date](#eu-vat-rates-kept-up-to-date).
 
 An invoice keeps the way it was taxed when it was issued: changing a switch
 later does not change invoices you already have.
@@ -62,6 +67,41 @@ add one or more named rates (for example "VAT 20%") and mark one as the group's
 Every group needs a country. An install upgraded from an older release may
 also show one group listed as **All countries**: that is the global default.
 It can be deleted, but not edited without giving it a country.
+
+## EU VAT rates kept up to date
+
+With **Keep the EU countries' VAT rates up to date** ticked (top of the
+page, off by default), PNLCS checks the standard VAT rate of the 27 EU
+member states every morning at 05:20, before renewal invoices are raised.
+The rates come from the European Commission's tax database (TEDB). If it
+does not answer, a public list (`ibericode/vat-rates`) is used instead; if
+neither answers, the rules are left as they are.
+
+- A changed rate is written on the **default** rate of that country's group
+  (the one with no state). A rate named after its percentage, such as
+  `VAT 19%`, is renamed with it; any other name is kept.
+- An EU country with no group gets one, with a default rate named after the
+  percentage, for example `VAT 21%`.
+- **Your own country is never changed.** When its published rate differs
+  from your rule, staff are told, once for each published value, and you
+  change the rule by hand if that is right.
+- Only a published rate between 15% and 30% is accepted.
+- Reduced rates, groups with a state, and countries outside the EU are not
+  touched.
+- Each change is emailed to your company email address. Documents already
+  issued keep the rate they were issued at.
+
+Under the switch the page shows the last check and the source it used.
+
+To see what a run would change without writing anything, run it by hand:
+
+```
+php artisan pnlcs:tax-rates-update --dry-run
+```
+
+The dry run works whether the switch is on or off. `--force` runs the update
+once while the switch is off. See
+[Scheduled Commands](../reference/scheduled-commands.md#running-a-command-by-hand).
 
 ## Which rate a customer pays
 

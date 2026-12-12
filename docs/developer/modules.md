@@ -20,6 +20,10 @@ sources:
   - modules/
   - app/Services/Module/ModuleChecker.php
   - app/Support/Module/ModuleResult.php
+  - app/Support/Module/ModuleManifest.php
+  - app/Console/Commands/UsagePollingCommand.php
+  - app/Services/UpgradeService.php
+  - resources/views/client/services/upgrade.blade.php
 ---
 
 # Writing a module
@@ -347,6 +351,9 @@ A module can offer more than its interface requires:
 | `linkAccount(Service, string $id)` and `linkedPanelAccount(Service): ?string` (servers) | link a service to an account in the module's own way (answer with `success` and `message`; on import a refusal leaves no service behind), and say which account a service manages, so one account is never linked to two live services |
 | `domainHostedOn(Server, string $domain): ?bool` (servers) | refuse an order, while the customer orders, for a domain that is already set up on the servers the order would go to; `null` (could not ask) lets the order through |
 | `packageChangeProblems(Service, Product): array` (servers), returning `problems` and `warnings` (lists of sentences) | refuse a move to that package on the customer's **Upgrade / Downgrade** page and through the API while `problems` is not empty, and show `warnings` there; a module that throws stops nobody |
+| `optionRemovalWarnings(Service)` (servers), a list of sentences | warn the customer, on the **Upgrade / Downgrade** page where they choose a package's configurable options again, what giving up an option the service has would lose for good (backups kept under it, for instance). Shown only when a package offered there has options to choose |
+| `App\Contracts\ModuleManifestInterface` (servers: `manifest`) | read the module's server-form profile, the methods that may fill a settings select, and its usage provider from one place ([module platform](modules-platform.md#the-module-manifest)) |
+| an `App\Contracts\UsageProvider` named on the manifest (servers: `metrics`, `snapshot`) | read the declared usage figures of each active service in the hourly usage poll, in place of calling `usageUpdate()`, and show them on the staff service page ([Usage metrics](modules-platform.md#usage-metrics)) |
 | `needsServerRecord(): bool` (servers), returning `false` | for a module that sells through an account kept elsewhere: it is not offered on **Setup → Servers**, and the product form asks `listPackages(null)` for its plans (an exception's message is shown as the reason when it cannot list them) |
 | `App\Contracts\ServiceAddonModuleInterface` (servers: `addonCapabilities`, `validateAddon`, `applyAddon`, `removeAddon`, `getAddonStatus`) | apply what a product add-on sells on the service's account, and take it away when the add-on is cancelled, while `ADDONS_FULFILLMENT_ENABLED` is on. The Panelica module implements it for a dedicated IPv4 address ([Add-on executor](addon-executor.md)) |
 | `App\Contracts\ChecksAvailabilityInBulk` (registrars: `checkAvailabilityBulk`) | ask about the searched name and its suggested endings in one call; names the registry did not answer for fall back to WHOIS |

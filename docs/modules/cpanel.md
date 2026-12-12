@@ -8,6 +8,9 @@ sources:
   - app/Http/Controllers/Admin/ProductController.php
   - resources/views/admin/config/servers.blade.php
   - resources/views/client/services/show.blade.php
+  - app/Console/Commands/UsagePollingCommand.php
+  - app/Services/Module/ModuleUsage.php
+  - resources/views/admin/services/show.blade.php
 ---
 
 # cPanel/WHM hosting accounts
@@ -87,7 +90,7 @@ WHM checks the password against its own password strength setting. If you have r
 
 **Change package** runs when an admin changes a service to another cPanel product, and on paid upgrades and downgrades. It uses the new product's package. If the new product has no package chosen, it fails with "New product does not have a cpanel_package configured."
 
-**Usage** is read every hour by `pnlcs:usage-polling`, for every active cPanel service on an active server, with two calls per server (not one per account). From `listaccts`: disk used and disk limit in MB (an `unlimited` limit is not stored). From `showbw`: bandwidth used, converted from bytes to MB, and the bandwidth limit when it is above zero. cPanel is the only one of these panel modules that records both limits, which [overage billing](../concepts/servers-and-modules.md#what-the-module-does) compares against.
+**Usage** is read every hour by `pnlcs:usage-polling`, for every active cPanel service on an active server, with two calls per server (not one per account). From `listaccts`: disk used and disk limit in MB (an `unlimited` limit is not stored). From `showbw`: bandwidth used, converted from bytes to MB, and the bandwidth limit when it is above zero. Both limits are recorded, which [overage billing](../concepts/servers-and-modules.md#what-the-module-does) compares against. A service whose account is in neither list (removed on the server, or never created) keeps the figures it had and is counted as an error in the command's output. Staff see the figures in the **Resource Usage** card on the service's page.
 
 ### Not supported
 

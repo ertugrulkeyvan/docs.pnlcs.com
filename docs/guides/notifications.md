@@ -132,6 +132,7 @@ Business events:
 | `client.created` | A client account is created. |
 | `order.placed` | An order is placed. |
 | `order.awaiting_acceptance` | An order is paid but holds a product that needs manual acceptance. |
+| `order.refund_due` | An order is cancelled after its invoice was paid. The text names the order, the invoice and the amount paid, so someone refunds it from the invoice page. |
 | `invoice.created` | An invoice is created. |
 | `invoice.paid` | An invoice is paid. |
 | `payment.notification_received` | A customer reports a bank transfer for an invoice; it waits for review. |
