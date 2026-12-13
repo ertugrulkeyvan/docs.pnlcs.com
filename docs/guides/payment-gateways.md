@@ -77,6 +77,10 @@ default, there is no fee.
   worked out for, the unpaid fee line is taken off first. Recording it as
   **Manual** leaves the line on.
 - A payment for several invoices at once carries no fee.
+- Automatic card collection adds no fee. The fee is added when the customer
+  chooses the method at checkout or on the invoice page, where they see it
+  first; the daily run and **Charge card now** charge the invoice as it
+  stands.
 - On a refund the fee stays with you: it is not part of what can be
   refunded. Tick **Refund the fee with the payment** on the gateway's card to
   refund it too.
