@@ -1,6 +1,6 @@
 {
   "checked": "7c6b7d04",
-  "commit": "7c6b7d04",
+  "commit": "a5209be7",
   "files": {
     "api/affiliates.md": "2026-09-24",
     "api/all-endpoints.md": "2026-09-24",
@@ -70,7 +70,7 @@
     "install/index.md": "2026-12-11",
     "install/native.md": "2026-12-11",
     "install/requirements.md": "2026-12-11",
-    "install/security.md": "2026-12-10",
+    "install/security.md": "2026-12-13",
     "install/updating.md": "2026-11-03",
     "mcp/index.md": "2026-09-24",
     "mcp/tools.md": "2026-10-23",
