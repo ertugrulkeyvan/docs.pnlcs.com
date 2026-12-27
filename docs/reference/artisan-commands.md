@@ -13,6 +13,8 @@ sources:
   - app/Services/ClosedTicketPruner.php
   - app/Services/TorExitList.php
   - app/Services/Module/ModuleUsage.php
+  - app/Services/MailboxUsageWarningService.php
+  - app/Services/ServiceExpiryNoticeService.php
 ---
 
 # Artisan Commands
@@ -47,7 +49,7 @@ nothing.
 | `pnlcs:mark-overdue` | Marks unpaid invoices past their due date as overdue | none |
 | `pnlcs:auto-charge` | Charges stored cards for invoices that are due | `--limit=` how many cards one run may charge (default 1000); `--dry-run`; `--rescue` only finishes charges a killed run left halfway, and collects no new invoices |
 | `pnlcs:apply-late-fees` | Adds late fees to overdue invoices | none |
-| `pnlcs:payment-reminders` | Reminds customers of invoices coming due and of invoices already past due | none |
+| `pnlcs:payment-reminders` | Reminds customers of invoices coming due, from the **First payment reminder** stage on, and of invoices already past due; never on the day an invoice was created | none |
 | `pnlcs:unsuspend-on-payment` | Unsuspends services once their overdue invoices are paid. A paid invoice also does this at once; this run is the fallback | none |
 | `pnlcs:cc-expiry-alerts` | Tells customers their stored card is about to expire | none |
 | `pnlcs:detach-payment-methods` | Asks the gateway to forget cards customers removed | none |
@@ -63,6 +65,8 @@ nothing.
 | `pnlcs:auto-terminate` | Terminates services that have stayed suspended over an unpaid invoice. For a product with notice days it first emails the customer the date the service ends | `--dry-run` |
 | `pnlcs:module-queue` | Retries server actions that failed (create, suspend, unsuspend, terminate, renew). Two runs at once never retry the same entry | `--id=` retries one queue entry now |
 | `pnlcs:usage-polling` | Reads disk and bandwidth use from the servers into the active services; a module that declares its own usage metrics is asked for them service by service | none |
+| `pnlcs:mailbox-usage` | Warns customers whose mailboxes are nearly full, on the servers whose module reports mailboxes ([Mailbox usage warning](../guides/mailbox-usage-warning.md)). Does nothing while the warning is off, the default | `--dry-run` reads the servers and lists what would be sent |
+| `pnlcs:service-expiry-notices` | Tells customers ahead of time that a service ends without renewing ([Service expiry notice](../guides/service-expiry-notice.md)). Does nothing while no days are set, the default | `--dry-run` |
 | `pnlcs:proxmox-tasks` | Moves on Proxmox reinstalls, restores and rollbacks that are under way | none |
 | `pnlcs:proxmox-capacity` | Warns staff when a Proxmox node has given out more of its memory or disk than the server's capacity alert line | none |
 | `pnlcs:panelica-licenses` | Finds servers installed with a Panelica license link, buys their licenses and reads bought ones back | `--service=` checks one service now |
@@ -87,7 +91,7 @@ nothing.
 | `pnlcs:ticket-escalation` | Applies the ticket escalation rules | none |
 | `pnlcs:ticket-auto-close` | Closes tickets left inactive in a status that closes automatically | `--dry-run` |
 | `pnlcs:prune-logs` | Deletes old rows from the log and history tables, by the retention settings, and old closed tickets or their attachments when that retention is set | `--dry-run`; `--table=` one table only (`tickets` for the closed tickets) |
-| `pnlcs:tor-exit-list` | Downloads the Tor Project's list of exit addresses, used while **Setup → General Settings → Security** refuses sign-ups from the Tor network. A failed download keeps the previous list | none |
+| `pnlcs:tor-exit-list` | Downloads the Tor Project's list of exit addresses, used while **Setup → General Settings → Security** refuses sign-ups from the Tor network or scores orders from it. A failed download keeps the previous list | none |
 | `pnlcs:send-client-invites` | Mails the first login invitation to active client accounts that have no login, such as accounts brought in from another system. Without `--send` it only lists them. An account with an invitation still open is skipped | `--admin=` username of the staff member the invitations come from (required); `--client=` only this client ID (repeatable); `--resend` also accounts whose invitation is still open (the old link stops working); `--send` sends the mail |
 | `pnlcs:db-backup` | Dumps the database to a gzip file and removes the oldest ([Backups](../install/backups.md)) | `--dir=` target folder (default `storage/app/backups/db`); `--retention=` how many to keep (default: the backup retention setting, else 7); `--php` dumps over PHP's own connection even when `mysqldump` is installed |
 
@@ -128,7 +132,7 @@ These come with a module and are there only while it is installed.
 
 | Command | What it does | Options |
 |---|---|---|
-| `pnlcs:ksef-import-invoices` | Imports the sales and cost invoices KSeF holds ([KSeF](../guides/ksef-and-company-lookup.md)). Does nothing while the KSeF add-on is off | none |
+| `pnlcs:ksef-import-invoices` | Imports the sales and purchase invoices KSeF holds ([KSeF](../guides/ksef-and-company-lookup.md)). Does nothing while the KSeF add-on is off, another import is running, or KSeF's request limit has not run out yet | none |
 | `pnlcs:bank-payments:sync` | Reads the active bank mailboxes, reads the transfers and matches them to open invoices. Outside the bank's booking window it skips a mailbox, except in test mode. Only while the Bank payments add-on is active | `--mailbox=` one mailbox, by ID or name; `--days=` how far back the first read goes; `--limit=` most messages read in one run; `--force` reads now, outside the booking window |
 | `pnlcs:bank-payments:rematch` | Works out the invoice candidates again for transfers still waiting. Only while the Bank payments add-on is active | `--transaction=` one transaction, by ID; `--limit=` most transactions (default 200) |
 
@@ -144,5 +148,5 @@ Three commands for module developers, none of them scheduled (see
 | Command | What it does | Options |
 |---|---|---|
 | `module:check` | Checks the installed modules' manifests, classes and declared settings, and lists what is wrong; exits with an error when something is | `--type=` one module type; `--name=` one module |
-| `module:migration-status` | Lists each server, gateway, registrar and SSL module, built-in or added, and whether it declares its settings on the module platform. The same list is on **Setup → Module platform** | `--type=` one module type |
+| `module:migration-status` | Lists each server, gateway, registrar and SSL module, built-in or added, and whether it declares its settings on the module platform, and what else its manifest declares. The same list is on **Setup → Module platform** | `--type=` one module type |
 | `module:migrate-config <module>` | Lists the products of that server module whose settings are still stored the old way; with `--apply`, copies them to where the platform keeps them | `--apply` writes (without it nothing changes); `--scope=` only `product` is supported |

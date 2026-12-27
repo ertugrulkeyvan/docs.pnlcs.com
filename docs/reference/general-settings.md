@@ -31,6 +31,10 @@ sources:
   - app/Hooks/proforma.php
   - app/Services/ServicePayMethod.php
   - app/Services/TorExitList.php
+  - app/Services/FormSpamGuard.php
+  - app/Support/BillingSchedule.php
+  - app/Mail/TicketReplyMail.php
+  - app/Console/Commands/PaymentReminderCommand.php
   - app/Http/Middleware/BlockTorExits.php
   - app/Support/BillingAddressRequirement.php
   - app/Services/ClientMergeService.php
@@ -52,13 +56,17 @@ How the page saves:
 - Secret fields (SMTP password, API keys, tokens, client secrets) are never
   shown again. Left empty on a later save, the stored value is kept.
 - Some values are checked when you save, and the page is refused with a
-  message when one is wrong: the email addresses, **Timezone** (must be a
+  message when one is wrong. A field the browser itself refuses (a number
+  outside its limits, an empty start time) opens its tab. Checked are the
+  email addresses, **Timezone** (must be a
   time zone PHP knows), **Send a copy of every email to** (email addresses
   separated by commas), **SMTP Port** (1 to 65535), the day counts (whole
   numbers, not negative), the late fee amount, **How many** (1 to 12), the
-  three domain sync numbers, the warning floor and the official rate provider list. Other fields are stored
+  three domain sync numbers, the warning floor, the official rate provider list
+  and every field below that names its limits. Other fields are stored
   as typed; a wrong value (a malformed Tag Manager ID) is ignored where it is
   used.
+- After saving you are back on the tab you saved from.
 - "Default" below is what a fresh install has before anyone saves the page.
 
 ## Company
@@ -157,20 +165,24 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 |---|---|---|
 | **Default Payment Method for New Clients** | Bank Transfer | Preselected on the admin **Add New Client** form. Lists the usable gateways, Bank Transfer and Manual |
 | **Default payment due (days)** | 14 | Days from the invoice date to its due date. A client can have payment terms of their own, which are used instead |
+| **First payment reminder** | 7 days before due | The first reminder of an unpaid invoice: **7 days before due**, **3 days before due**, **1 day before due** or **Only after the due date**. The later ones follow as before: those that are left before the due date, then 1, 3, 7 and 30 days after it. None is sent on the day the invoice was created. With 7-day payment terms, choose 3 days |
 | **Move the due date to the end of that month (e.g. 30 days end of month)** | off | The due date moves to the last day of the month it lands in: with 30 days, an invoice of 1 February is due on 31 March |
 | **Raise renewal invoices (days before due)** | 14 | How many days before a service, addon or domain falls due its renewal invoice is raised, 0 to 365 |
+| **Daily billing run starts at (UTC)** | `06:00` | When renewal invoices are raised every day. Overdue marks, card charges, suspension, late fees, termination and payment reminders follow over the next two hours, always at the same distance; the database backup, VAT rates, exchange rates and free domain renewals run shortly before. The time is UTC; when **Timezone** is another zone, the card also shows the start in it. A start from 22:30 to 23:14, or within the last two hours, is refused. A later time today runs the whole chain today, a time that has passed starts tomorrow ([Scheduled commands](scheduled-commands.md#billing)) |
 | **Consolidated billing day** | Off: each renewal is invoiced on its own | A day of the month, 1 to 28. On that day each customer gets one invoice for everything renewing before the same day next month (plus the days above); in between, only renewals that would otherwise be invoiced late are raised. Renewal dates are not moved to the billing day; only the invoice comes earlier |
 | **Billing day reaches ahead (months)** | Off: up to the next billing day plus the days above | 1 to 3 whole calendar months past the current one, for the run on the billing day. With billing day 1 and 1 month, the run on 1 February invoices everything due up to 31 March |
-| **Renewal notice day** | Off: no renewal notice | A day of the month, 1 to 28. On that day each customer is emailed the list of what the next billing day will invoice, so they can cancel what they no longer want. Needs a consolidated billing day; sent once a month, at 09:30 ([Scheduled commands](scheduled-commands.md)) |
+| **Renewal notice day** | Off: no renewal notice | A day of the month, 1 to 28. On that day each customer is emailed the list of what the next billing day will invoice, so they can cancel what they no longer want. Needs a consolidated billing day; sent once a month, three and a half hours after the daily billing run starts (09:30 by default) ([Scheduled commands](scheduled-commands.md)) |
 | **Invoice each renewal separately, so a customer can renew one service and let another lapse** | off | One invoice per service (with its addons), per domain, and per addon whose service is not renewing at the same time, instead of one invoice for everything falling due in the same run |
 | **Prepare renewal invoices as drafts, issued by staff** | off | The renewal run prepares drafts, with no number and not mailed. Staff check them under **Invoices → Drafts**, delete the wrong ones and issue the rest, which are numbered and mailed then. Fix the service of a deleted draft too, or the next run prepares it again |
-| **Invoice numbering scheme** | `INV-{year}{month}-{num}` | Tokens `{year}` `{yy}` `{month}` `{day}` `{num}`; `{num}` is six digits (`{num:4}` pads it to four; any width from 1 to 9) and continues from the highest number already issued. The card shows the last number and a preview |
+| **VAT invoice numbering scheme** | `INV-{year}{month}-{num}` | Tokens `{year}` `{yy}` `{month}` `{day}` `{num}`; `{num}` is six digits (`{num:4}` pads it to four; any width from 1 to 9) and continues from the highest number already issued. The number can also come first: `{num:1}/{year}` gives `1/2026`. In such a scheme, and where `{num}` directly follows digits (`{year}{num}`), only numbers with the same date parts are counted, so it starts again at 1 each year, or each month with `{month}`. The card shows the last number and a preview |
+| **First number** | empty (1) | The lowest `{num}` this series issues, for a series continued from another system; 0 to 999,999,999,999. Enter only the `{num}` part: with the scheme `1{num:9}` and the last number 1000000011, enter 12. Once the series has issued this number or a higher one, the field has no effect, so a yearly reset still starts at 1. The preview follows what you type |
 | **Reset numbering each year** | off | `{num}` starts again from 1 each January |
 | **Invoice line period description** | Billing cycle and date range | What a recurring line (service, addon, domain renewal) says about its period: **Billing cycle only**, **Date range only**, or both. Invoices already raised are not changed |
 | **Billing address required** | On the client's own forms (registration, checkout, profile) | Who must give street, city and postcode. **Everywhere, the admin forms included**, the default above (staff may leave them empty and the client page shows what is missing), or **Nowhere**. Existing clients are asked the next time such a form is saved |
 | **Allow merging client accounts** | off | Adds **Merge into another client** to the client page for staff who may delete clients. A merge moves everything to the kept account and cannot be undone |
 | **Enable Proforma scheme** | off | New invoices are proformas; a paid proforma is replaced by a VAT invoice with its own number |
 | **Proforma numbering scheme** | `PRO-{year}/{month}-{num}` | Shown when the proforma scheme is on; same tokens. The proforma series is counted on its own; the card shows the last proforma and a preview, next to the last VAT invoice above |
+| **First proforma number** | empty (1) | Shown when the proforma scheme is on. The same as **First number**, for the proforma series |
 | **Proforma for new orders only** | off | Shown when the proforma scheme is on. Orders and top-ups raise a proforma; renewals, plan changes and invoices written by staff are VAT invoices issued at once |
 | **Hide paid proformas** | on | Paid proformas are left out of invoice lists, since their VAT invoice replaces them |
 | **Send one combined email after a proforma is paid** | off | Shown when the proforma scheme is on. Off: the customer gets the payment confirmation for the proforma and the email for the new VAT invoice separately. On: one email confirms the payment and has the VAT invoice attached. A top-up (adding funds) has no VAT invoice and keeps the normal payment email |
@@ -180,6 +192,12 @@ first morning. Run `php artisan pnlcs:auto-charge --dry-run` first.
 ➡️ [Invoices](../guides/invoices.md)
 
 ## Domains
+
+### Default registrar
+
+| Field | Default | What it does |
+|---|---|---|
+| **Default registrar** | None | Used for an extension that names no registrar of its own: new domains are registered there, and availability is looked up there. Lists the registrars switched on under **Setup → Domain Registrars**; one you chose earlier stays listed, marked inactive, after it is switched off. **None**: you register such domains by hand, and availability is looked up over RDAP and WHOIS |
 
 ### Domain search suggestions
 
@@ -254,9 +272,10 @@ Checked at 08:00 and 20:00 ([Scheduled commands](scheduled-commands.md)).
 |---|---|---|
 | **Mail Type** | Server default (.env) | **Server default (.env)** uses the mailer set in `.env`; **PHP Mail** (the server's `sendmail`) or **SMTP** use the settings below. The card shows which mailer is sending now |
 | **Enable outgoing emails** | on | Off stops every email PNLCS sends |
-| **System Email Address** | empty | The sender address |
+| **System Email Address** | empty | The sender address, unless an email template or a ticket department has a sender of its own |
 | **Email From Name** | empty | The sender name |
 | **Send a copy of every email to** | empty | Each email PNLCS sends is blind-copied to these addresses, separated by commas. Emails that carry a password, a sign-in link or a verification code are never copied. Shown for every mail type |
+| **Send files from staff replies by email, up to (MB)** | 0 (off) | 0 to 10. The files a member of staff adds to a ticket reply are attached to the customer's email when all files of that reply together are not larger than this. When they are larger, none is attached and the email says that they can be downloaded from the ticket |
 | **SMTP Host** | empty | Shown for SMTP |
 | **SMTP Port** | 587 | |
 | **SMTP Username** | empty | |
@@ -287,7 +306,7 @@ outage never blocks an order.
 
 | Field | Default | What it does |
 |---|---|---|
-| **New customers must confirm their email address** | on | An unconfirmed address can sign in but is stopped at checkout. Existing accounts are not affected |
+| **New customers must confirm their email address** | on | An unconfirmed address can sign in but is stopped at checkout and before opening a ticket. Existing accounts are not affected |
 
 ### Social Login
 
@@ -309,6 +328,7 @@ outage never blocks an order.
 | Field | Default | What it does |
 |---|---|---|
 | **Refuse sign-ups, password resets, contact messages and new tickets from the Tor network** | off | Requests from a Tor exit address are refused on the registration form, the password reset request, the contact form, a new ticket and a checkout by a visitor who is not signed in. Signing in, browsing and paying stay open. The list of exits comes from the Tor Project (IPv4 addresses only); it is downloaded when you save with this switched on and then every hour. The card shows how many addresses the list holds and when it was downloaded |
+| **Fraud score for an order from the Tor network** | 0 (off) | 0 to 100. An order placed from a Tor exit gets at least this score; it is not added to the points of the other rules. 60 or more holds the order under **Orders → Fraud**. It reads the same list, which is downloaded while either setting is on ([Orders from the Tor network](../guides/fraud-screening.md#orders-from-the-tor-network)) |
 
 ### Google reCAPTCHA protection
 
@@ -320,6 +340,17 @@ outage never blocks an order.
 | **Require reCAPTCHA on the sign-in form** | off | |
 | **Require reCAPTCHA when someone asks for a password reset link** | off | |
 | **Site key** / **Secret key** | empty | Keys of a reCAPTCHA v2 "I'm not a robot" site; shared by all five switches |
+
+### Contact form spam screening
+
+| Field | Default | What it does |
+|---|---|---|
+| **Minimum seconds between opening the contact form and sending it** | 0 (off) | 0 to 60. A contact message sent back faster than this is dropped. Whatever the value, a message that fills the form's hidden field, as scripts do, is dropped too. The sender is told the message was received either way |
+
+!!! warning "Themes with their own contact page"
+    Before you set a minimum time, the theme's form must include
+    `client.partials.form-spam-guard`. Without it every message from that page
+    is dropped while the check is on.
 
 ➡️ [Security checklist](../install/security.md#customers-and-orders)
 
@@ -333,6 +364,8 @@ outage never blocks an order.
 | **Terminate after (days suspended)** | 30 | Days a service may stay suspended over an unpaid invoice before it is terminated |
 | **Suspend only the services on the overdue invoice (off: every active service of the client)** | off | On: only the services billed on the overdue invoice are suspended. Off: one overdue invoice suspends every active service of the client |
 | **Automatically terminate services suspended for non-payment** | off | Turns termination on. It deletes the account and its data on the server. A service staff suspended for another reason (abuse, a customer's request) is left alone |
+| **Warn customers about full mailboxes at** | Off | 70, 75, 80, 85, 90 or 95%. A customer is emailed once when a mailbox reaches this share of its size limit, on servers whose module reports mailboxes ([Mailbox usage warning](../guides/mailbox-usage-warning.md)) |
+| **Tell customers a service is ending, days before** | empty (off) | Whole days from 1 to 365, separated by commas: `15, 7, 1` sends three emails before the end of a service that does not renew ([Service expiry notice](../guides/service-expiry-notice.md)) |
 
 A product can keep its own **Suspend after (days overdue)** and
 **Terminate after (days suspended)** on its edit page; empty, these general

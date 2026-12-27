@@ -497,6 +497,7 @@ Update an existing invoice.
 | `notes` | string | no | Notes. |
 | `transid` | string | no | With status=paid: the payment reference. |
 | `gateway` | string | no | With status=paid: the gateway it was paid through. Default manual. |
+| `stop_rebill` | boolean | no | With status=cancelled: do not raise this invoice's renewals again for the period it covers. Default false, which raises them again as before. |
 
 **Response**
 
@@ -512,7 +513,7 @@ Update an existing invoice.
 | 404 | No such invoice. |
 
 !!! note
-    status=paid records the payment the way the admin area does (transaction, paid event, provisioning). status=cancelled hands back any credit applied. status=unpaid on a draft issues it: the invoice created mail and hooks go out and the client's credit balance is applied, as when an invoice is created unpaid. Other statuses only change the label.
+    status=paid records the payment the way the admin area does (transaction, paid event, provisioning). status=cancelled hands back any credit applied, and with stop_rebill=true holds back the renewals it covered - only for that period, the item keeping its due date. status=unpaid on a draft issues it: the invoice created mail and hooks go out and the client's credit balance is applied, as when an invoice is created unpaid. Other statuses only change the label.
 
 **Example**
 

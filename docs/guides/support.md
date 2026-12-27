@@ -43,6 +43,10 @@ sources:
   - app/Support/SafeMarkdown.php
   - app/Models/Announcement.php
   - app/Models/TicketDepartment.php
+  - app/Mail/TicketReplyMail.php
+  - app/Services/FormSpamGuard.php
+  - resources/views/admin/tickets/index.blade.php
+  - resources/views/admin/config/admins.blade.php
 ---
 
 # Support Desk
@@ -77,13 +81,15 @@ A ticket always belongs to one department. **Add Department** asks for:
 | Field | What it does |
 |---|---|
 | **Department Name** | Shown to customers on the ticket form and the contact form. |
-| **Email Address** | The address customers write to. It is only used by [mail import](support-mail-piping.md): mail sent *from* it is skipped. No alert goes to it; to email staff about new tickets in a department, see [Staff alerts](#staff-alerts). |
+| **Email Address** | The address customers write to. [Mail import](support-mail-piping.md) skips mail sent *from* it, and ticket emails can be [sent from it](support-mail-piping.md#send-from-the-departments-address) once you switch that on. No alert goes to it; to email staff about new tickets in a department, see [Staff alerts](#staff-alerts). |
 | **Description** | For your own reference. |
 | **Hidden from client ticket form** | Customers cannot pick the department, on the ticket form or the contact form. Staff can still move tickets into it. |
 
-**Edit** opens the same fields plus the mailbox settings for
+**Edit** opens the same fields plus **Send this department's ticket email from
+this address** and the mailbox settings for
 [mail import](support-mail-piping.md#set-it-up). **Delete** removes a
-department.
+department. One that still holds tickets, closed ones included, cannot be
+deleted: move them to another department first.
 
 When more than one language is active, both forms also take the department's
 name in each other language ([Translations](#translations)).
@@ -205,8 +211,15 @@ by department and priority. **Only tickets without an account** and deleting
 tickets are covered in
 [Support Mail Piping](support-mail-piping.md#tickets-without-an-account-and-deleting-tickets).
 
+- **Assigned to me** shows only the tickets assigned to you.
+- **Auto-refresh**, at the top, reloads the list every minute, every 5 or
+  every 15 minutes. It is off until you choose, and remembered in that browser.
+- **Close selected (no email)** closes the tickets you ticked. Nobody is
+  emailed. It needs **manage tickets**.
+
 **Support → Open Ticket** opens a ticket for a customer: their client ID or
-email address, the department, subject, message, priority and, optionally,
+email address (staff with **list clients** also get suggestions by name), the
+department, subject, message, priority and, optionally,
 one of their services. The customer gets it by email.
 
 On a ticket page:
@@ -218,6 +231,11 @@ On a ticket page:
   can be deleted only by the person who wrote it.
 - The options bar changes **Status**, **Priority** (Low, Medium, High),
   **Department** and **Assigned to**. Choosing **Closed** closes the ticket.
+- With more than one reply, **Show newest first** above the replies turns
+  their order round for that view. To always start with the newest, set
+  **Ticket replies** to **Newest first** under **My Account**; each member of
+  staff chooses for themselves, and **Oldest first** is the default. The
+  opening message stays at the top either way.
 - **Customer rating** shows the score once the customer has rated a closed
   ticket.
 
@@ -232,7 +250,8 @@ reply, with a download link for each; a message imported from email can have
 several. Staff with **view tickets** can download them. **Add reply** and
 **Open Ticket** take one optional file, with the same limits as the client
 area ([below](#what-the-customer-sees)). The customer downloads it from the
-ticket in the client area; it is not attached to the email.
+ticket in the client area. The file of a reply can also go
+[with the email](configure-email.md#ticket-emails), once you switch that on.
 
 ### Editing or removing a message
 
@@ -245,10 +264,12 @@ the permission until you add it to a role.
   versions** shows staff what it said before. Customers never see the earlier
   versions.
 - **Remove this reply** takes the reply's text, its earlier versions and its
-  files off the ticket for good, and leaves a line where it was: *Message
-  removed*, with the time and the member of staff. Use it, not an edit, for
-  something that must not stay, such as a password a customer pasted. The
-  opening message can be edited but not removed.
+  files off the ticket page, and leaves a line where it was: *Message
+  removed*, with the time and the member of staff. It cannot be undone. Use
+  it, not an edit, for something that must not stay, such as a password a
+  customer pasted, and have the password changed as well: the emails already
+  sent and your database backups can still hold it. The opening message can
+  be edited but not removed.
 
 Both are written to the **Activity Log**. Neither sends an email or changes
 the ticket's status. Whether the customer sees the marks is a setting; see
@@ -302,12 +323,13 @@ Company**) for:
   email, or the API without a staff user), and
 - every customer reply.
 
-A member of staff can also get an email for each new ticket in the
-departments they handle: tick their **Support departments** and **Email new
-tickets in these departments** on **Setup → Admin Accounts**. Nobody is in a
-department until you put them there. The Company Email address is never
-mailed twice for the same ticket. Customer replies still go only to the
-Company Email, and nothing is sent to the assigned staff member. For alerts in
+A member of staff can also get these emails for the departments they handle.
+On **Setup → Admin Accounts**, tick their **Support departments** and then
+**Email new tickets in these departments**, **Email client replies in these
+departments** or both. Client replies are off until you tick them, and nobody
+is in a department until you put them there. The Company Email address is never
+mailed twice for the same ticket. Being assigned a ticket sends nothing by
+itself. For alerts in
 Slack, Telegram or another system, add rules for `ticket.opened` and
 `ticket.replied` under [Notification channels](notifications.md).
 
@@ -322,7 +344,8 @@ In the client area, under **Support**:
   instead of the form; the same goes for **Contact Us** when signed in.
 - **My Tickets**: their tickets, and on each one the replies, **Post a Reply**
   with one attachment, and **Close ticket**. A closed ticket has no reply
-  form; it offers a new ticket instead.
+  form; it offers a new ticket instead. With more than one reply, **Show
+  newest first** turns their order round, and the browser remembers the choice.
 - Once a ticket is closed, a one-time rating from 1 to 5 with an optional
   comment.
 
@@ -345,6 +368,19 @@ by default), the ticket form and the contact form refuse a request that
 comes from the Tor network, and the form says so. Replies to an existing
 ticket are not affected. See
 [Client Logins & Permissions](client-logins-and-permissions.md#sign-in-settings).
+
+### Contact form spam screening
+
+The contact form always carries a hidden field that people never see and
+scripts fill in; a message that arrives with it filled is dropped. A second
+check is off by default: under **Setup → General Settings → Security → Contact
+form spam screening**, set **Minimum seconds between opening the contact form
+and sending it** (up to 60), and a message sent back faster is dropped too.
+
+The sender of a dropped message is told it was received, and nothing is stored,
+so keep the number low: a few seconds. If your theme has its own contact page,
+it must include `client.partials.form-spam-guard` in the form first. Without
+it, every message from that page is dropped while the check is on.
 
 ## Announcements
 

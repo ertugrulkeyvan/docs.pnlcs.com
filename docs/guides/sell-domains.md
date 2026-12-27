@@ -63,6 +63,8 @@ that are listed and enabled here.
 | **Redemption Period (days, after grace)** | Days the domain stays in redemption after the grace period. 30 by default |
 | **Min Years**, **Max Years** | How many years a customer may order at once (1 and 10 when left empty) |
 | **Auto Registrar** | The registrar module that registers this extension, picked from the registrars you have switched on. **Manual**: the [default registrar](#the-default-registrar) registers it, or, with none set, you register orders for it by hand |
+| **Margin (%)** | This extension's own margin for the [price sync](#prices-from-the-registrar). Empty: the registrar's margin applies. 0 is a margin of its own: the purchase price without a markup |
+| **Sync prices from the registrar** | Ticked by default. Untick it to keep your own prices for this extension; the registrar still registers its domains |
 | **Sort Order**, **Enabled** | Order in the lists; whether it is sold |
 
 Prices are in your default currency, and the form's headings say which that
@@ -79,7 +81,8 @@ Registrar, Status) sorts by it; click again to reverse.
   CSV file. Its columns: `extension`, `register_price`, `transfer_price`,
   `renew_price`, `restore_price`, `privacy_price`, `grace_period`,
   `redemption_grace_period`, `min_years`, `max_years`, `category`,
-  `auto_registrar`, `enabled`, `is_popular`, `sort_order`.
+  `auto_registrar`, `enabled`, `is_popular`, `sort_order`, `margin_percent`,
+  `sync_prices`.
 - **Import CSV** reads a file in the same layout, first row a header. Each row
   adds the extension or updates it if it is already listed; an empty cell
   leaves that field as it is. A row with a price that is not a number is
@@ -100,13 +103,16 @@ cards on **Setup → Domain Registrars**:
   the list are left alone. New ones arrive **disabled** and at price 0:
   sync the prices, check them, then enable the ones you sell.
 - **Sync prices** fetches the registrar's purchase prices. Set a **Margin
-  (%)** in the registrar's settings first.
+  (%)** in the registrar's settings first; an extension can have its own.
 
 How a sync works:
 
 - only the extensions whose **Auto Registrar** is that module are touched;
+- an extension with **Sync prices from the registrar** unticked keeps the
+  prices you set;
 - each purchase price is converted into your shop currency, gets the margin
-  and is rounded to the cent;
+  (the extension's own **Margin (%)**, or else the registrar's) and is rounded
+  to the cent;
 - a price the registrar does not publish stays as you set it; it does not
   become zero;
 - an extension the registrar does not price at all is counted as *skipped*
@@ -129,6 +135,9 @@ change) before customers see the new prices.
 
 A registrar module registers, transfers and renews names at the registry.
 Open it, enter the credentials from your registrar account, and switch it on.
+While **Enable registrar** is ticked, the settings are saved only when the
+fields the module needs are filled in. A registrar can always be switched off,
+complete or not.
 
 | Registrar | What it asks for |
 |---|---|
@@ -161,13 +170,15 @@ For other registrars those buttons are not shown.
 
 ### The default registrar
 
-At the top of **Setup → Domain Registrars**, **Default registrar** picks the
+**Setup → General Settings → Domains → Default registrar** picks the
 registrar for an extension whose **Auto Registrar** is **Manual**, and for a
 name whose extension is not in the price list. New domains of those
 extensions are registered there, and the domain search asks it about them.
-It offers only the registrars that are switched on. **None** (the default)
-leaves those domains for you to register by hand, and the search checks them
-over RDAP and WHOIS.
+It offers only the registrars that are switched on; one you chose and later
+switched off stays selected, marked *Inactive*, until you pick another.
+**None** (the default) leaves those domains for you to register by hand, and
+the search checks them over RDAP and WHOIS. Changing it needs the *manage
+settings* permission.
 
 ### HRD: PESEL and CSA
 
@@ -211,8 +222,8 @@ next domains reuse it.
     pending and has the same button; a failed retry shows the registrar's
     answer. A transfer the registrar accepted is no longer pending and is not
     offered a retry. If the domain has no EPP code for an extension that
-    needs one, the retry sends nothing: it marks the domain active, and the
-    transfer is yours to start by hand. A transfer that names no registrar at
+    needs one, the retry sends nothing and says so: it marks the domain active,
+    and the transfer is yours to start by hand at the registrar. A transfer that names no registrar at
     all is shown as active and is also yours to start by hand.
 
 ## 3. How customers buy
@@ -349,8 +360,11 @@ the nightly sync also reads the privacy state back from the registrar.
 There is no DNS record editor for a registered domain: customers change its
 nameservers here, and the records are edited wherever those nameservers are
 hosted. A hosting service on a Panelica server has its own DNS page in the
-client area. The **DNS Management** line on the staff domain page is only a
-flag, set by the WHMCS import or the API; it switches nothing on.
+client area. The **DNS Management** line on the staff domain page is a flag,
+set by the WHMCS import or the API. All it does is show **Manage DNS Records**
+on the customer's domain page, and only while the domain is
+[set up on their hosting](#set-up-on-my-hosting): the button opens that
+service's DNS page.
 
 ### Restore from redemption
 
@@ -372,8 +386,11 @@ has since been switched off stays selected, marked inactive), and **Move to anot
 once, with its renewals, and is refused while the domain is on an unpaid
 invoice). The **Billing** card lets you correct the **First Payment** and the
 **Recurring Amount**. **Delete** removes the domain from PNLCS only: it stays
-registered at the registrar, and its invoices are kept.
-**Utilities → WHOIS Lookup** looks up any domain.
+registered at the registrar, and its invoices are kept. **Notes** holds a note
+about the domain (up to 20,000 characters) that only staff see: write it and
+press **Save note**.
+**Utilities → WHOIS Lookup** looks up any domain. It asks the same WHOIS
+servers as the domain search and, for a registry that has none, RDAP.
 
 ### Set up on my hosting
 

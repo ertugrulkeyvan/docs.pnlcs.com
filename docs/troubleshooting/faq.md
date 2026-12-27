@@ -14,6 +14,7 @@ sources:
   - app/Console/Commands/DbBackupCommand.php
   - app/Console/Commands/CurrencyUpdateCommand.php
   - routes/console.php
+  - app/Support/BillingSchedule.php
   - app/Services/ServicePayMethod.php
   - app/Console/Commands/IncludedDomainsCommand.php
 ---
@@ -62,7 +63,9 @@ Plesk server under **Setup → Servers**. It lists every account on the server
 next to the service that bills it; tick the ones not linked yet, check the
 client, product, cycle, amount and next due date, and press **Import
 selected** (up to 100 at a time). Each becomes a service linked to its
-account. Nothing changes on the server.
+account. If a row offers a service you already bill, choose that service
+instead of **Create a new service**: the account is linked to it, and the
+service keeps its client, price and dates. Nothing changes on the server.
 
 ## How does PNLCS know which server account belongs to which service?
 
@@ -86,7 +89,7 @@ The API also speaks WHMCS's action names, so migration scripts carry over; see
 
 ## Where are my backups?
 
-`storage/app/backups/db/`, one gzip file a night, the last 7 kept. See
+`storage/app/backups/db/`, one gzip file a day, the last 7 kept. See
 [Backups](../install/backups.md).
 
 ## Can customers pay automatically?
@@ -101,7 +104,8 @@ See [Payment Gateways](../guides/payment-gateways.md#stored-cards-and-automatic-
 ## Can I sell in several currencies?
 
 Yes: add currencies under **Setup → Currencies**. Exchange rates update every
-morning at 05:30 while **Update exchange rates every day** is ticked on the
+day, half an hour before the
+[daily billing run](../reference/scheduled-commands.md#billing) (05:30 UTC by default), while **Update exchange rates every day** is ticked on the
 same page (it is by default).
 
 ## Can an AI assistant work with PNLCS?

@@ -26,7 +26,7 @@ This page covers what is specific to DirectAdmin. Adding the server, server grou
 - DirectAdmin's HTTPS port (2222 by default) reachable from the PNLCS server.
 - At least one **user package** in DirectAdmin. Accounts are created on the server's shared IP address.
 
-The module does not verify the server's TLS certificate. Each call times out after 30 seconds.
+The module does not verify the server's TLS certificate unless you tick **Check the panel's TLS certificate (only if it has a trusted one)** on the server; see [Check the panel's certificate](../guides/connect-a-server.md#check-the-panels-certificate). Each call times out after 30 seconds.
 
 The module never creates packages, opens ports or changes DirectAdmin settings.
 
@@ -96,7 +96,7 @@ The username and password are saved on the service, and the username in its modu
 
 ## What the customer sees
 
-The service page shows the server name, the DirectAdmin username, and the server's hostname and IP address. The welcome email can include the username and password through the `service_username` and `service_password` merge fields.
+The service page shows the server name, the DirectAdmin username, and the server's hostname and IP address. While the service is active, the page also shows **Disk Usage** and **Bandwidth Usage**, read from the server when it is opened. The welcome email can include the username and password through the `service_username` and `service_password` merge fields.
 
 ## Error messages
 

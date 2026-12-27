@@ -60,6 +60,9 @@ server.
   site once, then switch it on per form: sign-in, account sign-up (register
   page and checkout), password reset, the public contact form, and new
   support tickets.
+- [ ] If the contact form still gets spam, set a **minimum time** on it:
+  [Contact form spam screening](../reference/general-settings.md#contact-form-spam-screening).
+  Read the note there first if your theme has a contact page of its own.
 - [ ] **Customer account protection** (same page, off by default): a customer
   confirms with a six-digit code from their email before they can see a
   domain's transfer code or change its lock. One confirmation lasts 15
@@ -83,6 +86,10 @@ server.
   only), fetched when the switch is saved and every hour after
   (`php artisan pnlcs:tor-exit-list` fetches it by hand). A download that is
   not the list keeps the previous one.
+- [ ] To flag orders from Tor rather than refuse them, set **Fraud score for an
+  order from the Tor network** in the same card (0, the default, is off). An
+  order from a Tor exit then scores at least that much, never added to the
+  other rules, so 60 or more holds it for review. It reads the same list.
 
 ## What PNLCS does on its own
 

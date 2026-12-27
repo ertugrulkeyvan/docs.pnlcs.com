@@ -21,10 +21,11 @@ the mental model carries straight over — clients, products, orders, invoices,
 services, tickets and modules all mean the same thing.
 
 !!! note "What the importer moves"
-    **Utilities → Import WHMCS** reads clients, domains and services straight
-    from your WHMCS database ([below](#import-from-the-whmcs-database)).
-    Products, invoices, tickets and settings are not imported: you set those
-    up in PNLCS yourself.
+    **Utilities → Import WHMCS** reads clients, domains, services and the
+    history of closed invoices straight from your WHMCS database
+    ([below](#import-from-the-whmcs-database)). Products, open invoices,
+    tickets and settings are not imported: you set those up in PNLCS
+    yourself.
 
 ## Recommended approach: run both, cut over gradually
 
@@ -66,7 +67,9 @@ empty for a billing-only record. New renewal invoices then bill from PNLCS.
 
 For many accounts at once, **Sync accounts** in the server list (Panelica and
 Plesk) lists every account on the server and imports the ones no service bills
-yet, up to 100 at a time, each linked to its account
+yet, up to 100 at a time, each linked to its account. A service that is
+already in PNLCS, such as one the WHMCS import brought over, can be linked to
+its account there instead
 ([Connect a Server](connect-a-server.md#bring-in-accounts-already-on-the-server)).
 
 Two common patterns:
@@ -91,7 +94,8 @@ is changed.
    checks it; **Save and continue** opens the mapper. PNLCS must be able to
    reach that database server over the network.
 2. **Map the fields**: pick a **Source table**: `tblclients` imports clients,
-   `tbldomains` domains, `tblhosting` services. Each WHMCS field is matched to
+   `tbldomains` domains, `tblhosting` services, `tblinvoices` the invoice
+   history. Each WHMCS field is matched to
    a PNLCS field (with a suggestion where the names agree) or skipped. You can
    also set constant values and search-and-replace rules, and save the
    mapping to reuse it. WHMCS client custom fields appear as `custom:<name>`;
@@ -116,6 +120,30 @@ Import in this order:
   server with the same hostname (or, failing that, the same name). A service whose product or server is not found
   is still imported without it and noted in the log. The WHMCS service
   password is not imported.
+- **Invoices** are linked to the client by email in the same way
+  ([Invoice history](#invoice-history)).
+
+### Invoice history
+
+Choose `tblinvoices` as the source table to bring over **paid**,
+**cancelled** and **refunded** invoices, with their lines and the payments
+recorded for them. Customers then find their old invoices in the client area.
+
+- **Open invoices are left out** (unpaid, draft, collections, payment
+  pending) and listed as skipped in the import log. In PNLCS they would be
+  reminded and charged while WHMCS still holds them. Settle them in WHMCS, or
+  raise them again in PNLCS.
+- **Nothing else happens**: no email is sent, nothing is renewed or charged,
+  and no credit is spent.
+- **Numbers**: each invoice keeps its WHMCS number, or its WHMCS ID when it
+  had none. Your own invoice numbering is not affected.
+- **Lines** keep their text and amounts, but are not linked to a service or a
+  domain.
+- **Amounts** stay in the currency WHMCS billed the client in. The
+  income reports count the imported payments too, and add them up without
+  converting them, so payments in another currency distort those totals.
+- **Running it again** adds only the invoices that are not there yet,
+  whichever **Import mode** you choose. One already imported is never updated.
 
 ## Handy facts for planners
 

@@ -1,7 +1,7 @@
 # ADR 0001: one module manifest for capability declaration
 
 !!! note "A record of a decision"
-    This page records the decision as it was taken on 8 December 2026 and is kept as written. Some details were built differently: usage methods are instance methods read through `ModuleUsage`, dynamic options are resolved by `ModuleOptionsResolver`, the customer's live-usage request also reads a snapshot, and the Module platform report and `module:check` do not go through the resolver. For how the manifest works in the current release, read [Module settings platform](../modules-platform.md#the-module-manifest).
+    This page records the decision as it was taken on 8 December 2026 and is kept as written. Some details were built differently: usage methods are instance methods read through `ModuleUsage`, dynamic options are resolved by `ModuleOptionsResolver`, the customer's live-usage request also reads a snapshot, and `module:check` does not go through the resolver. For how the manifest works in the current release, read [Module settings platform](../modules-platform.md#the-module-manifest).
 
 - **Status:** Accepted
 - **Date:** 2026-12-08

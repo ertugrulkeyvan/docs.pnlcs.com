@@ -12,6 +12,7 @@ sources:
   - app/Support/ServerAddress.php
   - app/Services/Module/ModuleConfigService.php
   - resources/views/admin/config/module-platform.blade.php
+  - resources/views/admin/config/partials/module-fields.blade.php
   - modules/Servers/
 ---
 
@@ -39,9 +40,10 @@ Servers**.
    its own settings and credentials on the
    [module platform](../developer/modules-platform.md) adds them to the form,
    in a block under the module's name. Of the modules that ship with PNLCS,
-   Panelica (its TLS switch) and Proxmox VE (node, pool and the other server
-   settings) show their settings this way. **Setup → Module platform** lists
-   which installed modules use the platform.
+   Panelica, cPanel, Plesk, DirectAdmin, HestiaCP and aaPanel (their
+   [certificate check](#check-the-panels-certificate)) and Proxmox VE (node,
+   pool and the other server settings) show their settings this way. **Setup →
+   Module platform** lists which installed modules use the platform.
 4. Optional: the server's **IP Address**. When you give one, PNLCS checks on
    save that the hostname resolves to it and warns you if it does not resolve
    or points somewhere else; calls then go to the IP address. A private IP
@@ -58,7 +60,9 @@ Servers**.
 7. Leave **Server Active** ticked for a server you sell on. An active server
    is refused unless its credentials are filled in; untick it to save a server
    you will finish later.
-8. Save, then press **Test** next to the server in the list.
+8. Save, then press **Test** next to the server in the list. With the
+   **Port** left empty, the test tries the usual port of the server type; a Panelica
+   server needs its port filled in.
 
 A server that still has accounts on it (any service that is not terminated,
 cancelled or fraud) cannot be deleted. Deleting a server also deletes the
@@ -156,6 +160,23 @@ credentials a platform module stored for it.
       host and port the record has.
       See [Vultr cloud servers](../modules/vultr.md).
 
+### Check the panel's certificate
+
+cPanel, Plesk, DirectAdmin, HestiaCP and aaPanel servers have the same box as
+Panelica: **Check the panel's TLS certificate (only if it has a trusted
+one)**. It is off by default, because these panels usually come with a
+self-signed certificate. Once yours answers on its host name with a
+certificate a browser trusts, tick it, so that nobody between the two machines
+can read the API token and the passwords PNLCS sends.
+
+The certificate must be valid for the address PNLCS calls. When the hostname
+does not resolve to the recorded **IP Address** (a server behind NAT, for
+example), that is the IP address, and a certificate for the host name is
+refused; aaPanel is always called by its hostname. Press **Test** after ticking
+the box: a certificate that is refused gives the same "refused the
+credentials" message as a wrong key. For every panel but aaPanel, the
+application log (`storage/logs/laravel-<date>.log`) has the real reason.
+
 !!! tip "Always test the connection"
     Press **Test** before you assign products. Most provisioning
     problems are wrong credentials, or a firewall closing the panel's API port.
@@ -183,6 +204,11 @@ any. Accounts without one can be imported, up to 100 at a time: pick the
 client, product, cycle, amount and next due date, and each becomes a service
 linked to its account. Nothing changes on the server. Importing needs the
 *edit clients* and *manage services* permissions.
+
+When a row offers a service you already bill, choose it instead of **Create a
+new service**: the account is linked to that service, which keeps its client,
+price and dates, and is not billed twice. See
+[Linking to a service you already bill](plesk-existing-accounts.md#linking-to-a-service-you-already-bill).
 
 To link one account, add a service on the client's page and choose the account
 under **Link to an existing account**. For Plesk, see

@@ -67,7 +67,8 @@ above is `Modules\Gateways\AcmePay\AcmePayModule`.
 | `class` | yes | Fully qualified class name of the module |
 | `provider` | no | Fully qualified class of a Laravel service provider in the module's folder: its own routes, views, migrations and scheduled tasks (see below) |
 | `requires` | no | `{"pnlcs": ">=1.3 <2"}`: the PNLCS versions the module works with. An update to a version outside it does not start until the operator updates the module, disables it, or chooses to go ahead. It may also list `contracts`, the [module platform](modules-platform.md#manifest) contracts the module uses, which `php artisan module:check` checks |
-| `version`, `display_name`, `description`, `author` | no | Informational |
+| `display_name` | no | The name the server and product forms and **Setup → Server modules** show for a `server` or `ssl` module. Without it they show its `getModuleName()`. Informational for the other types |
+| `version`, `description`, `author` | no | Informational |
 
 Two rules are enforced when the manifest is read, so a broken module cannot
 break a working installation:
@@ -80,7 +81,10 @@ break a working installation:
   gateway is not registered at all, instead of failing at checkout.
 
 A manifest that does not parse, names a class that does not exist, or leaves
-out `name`, `type` or `class` is skipped silently.
+out `name`, `type` or `class` is skipped silently. One whose class fails while it
+is loaded (a syntax error, a missing trait) is skipped with the warning
+`Module discovery skipped an unloadable manifest` in the log; the other modules
+load as usual.
 
 **3. The interface** — implement the one for your type (`app/Contracts/`):
 
@@ -132,7 +136,10 @@ connection details — hostname, port, username, password or API key, access
 hash — from the **Setup → Servers** form instead. A server module that needs
 settings or secrets of its own declares them on the
 [module platform](modules-platform.md), and PNLCS draws them on the server and
-product forms.)
+product forms.) A gateway, registrar or SSL module can declare its form with
+`configSchema()` as well, which adds validation and selects filled by the module
+([Gateway, registrar and SSL settings](modules-platform.md#gateway-registrar-and-ssl-settings));
+`getConfigFields()` stays the fallback.
 
 ```php
 public function getConfigFields(): array
@@ -146,11 +153,12 @@ public function getConfigFields(): array
 }
 ```
 
-Field types: `text`, `password` (never echoed back into the page), `textarea`
-(add `'secret' => true` for a key or certificate that must not be shown again: the
-page then shows only that a value is set, and a blank save keeps it),
-`select` (with `options`) and `yesno`. A gateway field can carry a
-`description`, a sentence shown under it on the settings page. A gateway reads its saved values from
+Field types: `text`, `password` (never echoed back into the page; a blank save
+keeps the stored value), `textarea`, `select` (with `options`) and `yesno`. An
+SSL module uses `checkbox` instead of `yesno`. Use `password` for every secret,
+not a `textarea`. (`'secret' => true` on a `textarea` is for an addon's
+settings page.) A gateway or SSL
+field can carry a `description`, a sentence shown under it on the settings page. A gateway reads its saved values from
 `App\Models\GatewaySettings` (`gateway` = your `name`, `setting` = the field
 `name`); the Mollie and Tpay modules show the pattern in a few lines.
 
@@ -176,6 +184,14 @@ gateway is switched on with its required settings filled in.
 - `response` (the body your provider expects, `OK` by default) and
   `http_status` set the reply. Return them on failures too, so the provider
   stops retrying.
+- To record money that went back at the provider (a refund made in its
+  dashboard, a lost dispute), return `success` with `external_refunds`: a list of
+  `payment_transaction_id` (the id the payment was recorded under), `refund_id`,
+  `fraction` (the share of the payment that went back, 0 to 1) and an optional
+  `reason`. Each `refund_id` is recorded once, like a refund staff enter.
+- `notices`, a list of `subject`, `message` and `payment_transaction_id`, tells
+  staff about something to look at, such as a new dispute. It goes to the
+  notification channels set up for the event `payment.disputed`.
 
 **Pages, webhooks and tables of a module.** A module may need more than the
 callback: a checkout page of its own, a return URL, a webhook that answers
@@ -255,11 +271,51 @@ Available locations: `clients`, `orders`, `billing`, `support`, `utilities`
 and `extensions`. The `extensions` entries appear in an **Add-ons** menu in the
 top bar, which is shown only while it has entries. An entry has no icon: the navigation prints the label alone,
 so an addon that wants an icon puts it on its own page heading. Links are
-main-menu entries; `children` is supported for compatibility but new entries
-should stay flat. A missing route, a malformed
-entry or an inactive addon is skipped and logged, so one addon cannot break the
-navigation. The addon's own page (`output()`) lives at
+main-menu entries; keep an entry flat unless it asks for a sidebar section
+(below), where `children` are the section's links. A malformed entry, or one
+whose route is missing (this one is logged), is skipped, so one addon cannot
+break the navigation. The addon's own page (`output()`) lives at
 `/admin/config/addons/modules/<name>`.
+
+**A sidebar section for an addon with several pages.** An addon that is a
+small application of its own - several screens, not one link - can ask for a
+section in the admin sidebar. Set `sidebar` on the entry and list the screens as
+`children`:
+
+```php
+public function adminMenu(): array
+{
+    return [[
+        'location' => 'support',
+        'label' => 'Reviews',
+        'route' => 'reviews.admin.index',
+        'permission' => 'manage_tickets',
+        'sidebar' => true,
+        'icon' => 'fa-star',
+        'children' => [
+            ['label' => 'Overview', 'route' => 'reviews.admin.index'],
+            ['label' => 'Waiting', 'route' => 'reviews.admin.waiting', 'badge' => $waiting, 'badge_style' => 'warning'],
+            ['label' => 'Settings', 'route' => 'reviews.admin.settings', 'permission' => 'manage_settings'],
+        ],
+    ]];
+}
+```
+
+While one of the entry's pages is open, the sidebar starts with a section
+headed by the label and listing the children, the open one marked. On every
+other page nothing changes, and the entry stays in its menu as before. A page
+belongs to the entry when its address is the entry's or a child's, or lies
+under one of them, so keep the addon's pages under one path. A child that
+repeats the entry's own address is its home and is marked only on that page.
+
+- `icon` is a Font Awesome name (`fa-star`), shown in the section heading only;
+  without it the heading shows a puzzle piece.
+- `badge` on a child is a whole number shown beside the link when it is above
+  zero; `badge_style` is `warning` or `info`, and red without it.
+- `sidebar` must be exactly `true`. An entry without `children` gets one link, to
+  itself.
+- `adminMenu()` runs on every admin page. Read a count from something cheap - a
+  cached figure or one indexed query - never from a remote call.
 
 `sidebar()` remains for addons that do not implement `AdminMenuProvider`; its
 entries are shown in the top bar's **Add-ons** menu as a compatibility fallback. An addon that
@@ -352,8 +408,12 @@ A module can offer more than its interface requires:
 | `domainHostedOn(Server, string $domain): ?bool` (servers) | refuse an order, while the customer orders, for a domain that is already set up on the servers the order would go to; `null` (could not ask) lets the order through |
 | `packageChangeProblems(Service, Product): array` (servers), returning `problems` and `warnings` (lists of sentences) | refuse a move to that package on the customer's **Upgrade / Downgrade** page and through the API while `problems` is not empty, and show `warnings` there; a module that throws stops nobody |
 | `optionRemovalWarnings(Service)` (servers), a list of sentences | warn the customer, on the **Upgrade / Downgrade** page where they choose a package's configurable options again, what giving up an option the service has would lose for good (backups kept under it, for instance). Shown only when a package offered there has options to choose |
-| `App\Contracts\ModuleManifestInterface` (servers: `manifest`) | read the module's server-form profile, the methods that may fill a settings select, and its usage provider from one place ([module platform](modules-platform.md#the-module-manifest)) |
-| an `App\Contracts\UsageProvider` named on the manifest (servers: `metrics`, `snapshot`) | read the declared usage figures of each active service in the hourly usage poll, in place of calling `usageUpdate()`, and show them on the staff service page ([Usage metrics](modules-platform.md#usage-metrics)) |
+| `App\Contracts\ModuleManifestInterface` (servers: `manifest`) | read the module's server-form profile, the methods that may fill a settings select, its usage provider and the port customers sign in on from one place ([module platform](modules-platform.md#the-module-manifest)) |
+| an `App\Contracts\UsageProvider` named on the manifest (servers: `metrics`, `snapshot`) | read the declared usage figures of each active service in the hourly usage poll, in place of calling `usageUpdate()`, and show them on the staff and the customer's service page ([Usage metrics](modules-platform.md#usage-metrics)) |
+| `App\Contracts\MailboxUsageProvider` (servers: `mailboxUsage`) | read once a day how full the service's mailboxes are and warn the customer ([Mailbox usage warning](../guides/mailbox-usage-warning.md)). Return a list of `address`, `used` and `limit` in bytes (`limit` 0: none), or `null` when the server gave no answer |
+| `App\Contracts\ServiceExpiryProvider` (servers: `serviceExpiresOn`) | tell the customer ahead of the day a service ends by itself, such as a trial ([Service expiry notice](../guides/service-expiry-notice.md)). Return the last day, or `null` when the service has no end of its own |
+| `mailDomains(Service)` (servers), `id => name` like `accountDomains()` | offer the customer only these domains on the **Email Accounts** page, for an account where not every domain can have mailboxes. Refuse the others in `createEmail()` as well. Without it, all domains of the account are offered |
+| `mailDomainsNotice(Service): ?string` (servers) | show this sentence there when no domain is offered, instead of the standard one |
 | `needsServerRecord(): bool` (servers), returning `false` | for a module that sells through an account kept elsewhere: it is not offered on **Setup → Servers**, and the product form asks `listPackages(null)` for its plans (an exception's message is shown as the reason when it cannot list them) |
 | `App\Contracts\ServiceAddonModuleInterface` (servers: `addonCapabilities`, `validateAddon`, `applyAddon`, `removeAddon`, `getAddonStatus`) | apply what a product add-on sells on the service's account, and take it away when the add-on is cancelled, while `ADDONS_FULFILLMENT_ENABLED` is on. The Panelica module implements it for a dedicated IPv4 address ([Add-on executor](addon-executor.md)) |
 | `App\Contracts\ChecksAvailabilityInBulk` (registrars: `checkAvailabilityBulk`) | ask about the searched name and its suggested endings in one call; names the registry did not answer for fall back to WHOIS |
@@ -388,7 +448,9 @@ folder `modules/Reports/<Name>/<Name>Report.php` (class
 `getCategory`, `getSlug`, `generate(Request)`, `hasDateFilter`,
 `hasCurrencyFilter`, `canExport`); extending `App\Reports\AbstractReport` gives
 you the slug (from the title), a date filter, CSV export and date-range helpers.
-`generate()` returns `columns`, `rows` and optionally `totals` and `chart`.
+`generate()` returns `columns`, `rows` and optionally `totals`, `chart`, `summary`
+(a second, small table under the main one: a list of objects with `metric` and
+`value`) and `notes` (sentences printed below, for how to read the figures).
 `App\Services\ReportManager` finds reports without registration; they are
 listed by category on **Reports** (`/admin/reports`, permission
 `view_reports`). The 27 built-in reports in `modules/Reports/` are examples.
@@ -430,6 +492,13 @@ and the SMS codes altogether, or its own `App\Contracts\MailboxClientInterface`
 (`fetchMessages(TicketDepartment, int $limit = 25)`, `markProcessed(TicketDepartment, string $uid)`,
 `disconnect()`) to read support departments' mail some other way than IMAP
 (`App\Services\Mail\ImapMailboxClient`, used by the ticket mail import).
+
+**Invoice PDF.** An addon that replaces the PDF binds a class extending
+`App\Services\InvoicePdfService`. Its `filename(Invoice $invoice, string $prefix = 'invoice')`
+names the file, for the download and for every email that attaches it. As
+shipped the name is `<prefix>-<number>.pdf`, with `/` and `\` in the number
+turned into `-`; the prefix is `invoice`, or `vat-invoice` and `credit-note` in
+the emails that send those.
 
 ## Built-in modules
 

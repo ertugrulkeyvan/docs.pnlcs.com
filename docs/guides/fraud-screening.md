@@ -10,6 +10,7 @@ sources:
   - resources/views/admin/settings/general.blade.php
   - resources/views/admin/orders/show.blade.php
   - app/Services/AddonService.php
+  - app/Services/TorExitList.php
 ---
 
 # Fraud Screening
@@ -42,18 +43,30 @@ A banned email or IP is enough on its own to hold an order. A banned IP also
 cannot open the client area at all, so in practice that rule catches orders
 entered by staff or through the API.
 
-!!! note "Blocking the Tor network is not a fraud rule"
-    **Setup → General Settings → Security → Tor network** can refuse
-    sign-ups, password resets, contact messages, new tickets and a visitor's
-    checkout from Tor exit addresses. It is off by default. It adds nothing
-    to an order's score and changes none of the rules above; an order that
-    is placed is screened the same way with it on or off. See
-    [Sign-in settings](client-logins-and-permissions.md#sign-in-settings).
-
 !!! note "Orders you enter yourself"
     An order is recorded with the IP address of whoever placed it. For
     **Add New → New Order** that is your own address, so several orders
     entered by hand within a day count towards the same-IP rule.
+
+## Orders from the Tor network
+
+**Setup → General Settings → Security → Tor network → Fraud score for an order
+from the Tor network** gives an order placed from a Tor exit address a score of
+its own, from 0 to 100. 0, the default, turns it off.
+
+It is not added to the points above: the order gets at least this score, or
+the higher one if the other signals say more. At 60 or more, every order from
+Tor is held as **Fraud**; a lower score only shows in the application log.
+
+The list of exit addresses comes from the Tor Project and holds IPv4 addresses
+only. It is downloaded when you save and every hour after that. With no list
+downloaded yet, no order gets the score.
+
+The switch in the same card, which refuses sign-ups and other forms from Tor,
+is separate: it scores nothing, and either works without the other. With it
+on, a visitor who is not signed in is refused at the checkout, so only orders
+from signed-in customers are left to score. See
+[Sign-in settings](client-logins-and-permissions.md#sign-in-settings).
 
 ## MaxMind and FraudLabs Pro
 
@@ -78,6 +91,7 @@ amount is sent with the currency it is in (your default currency).
 The final score is the **highest** of:
 
 - the built-in rules' total;
+- the score for an order from the Tor network, if you set one;
 - MaxMind's risk score;
 - FraudLabs Pro's score, counted as at least 90 when its verdict is
   *REJECT* and at least 60 when it is *REVIEW*.

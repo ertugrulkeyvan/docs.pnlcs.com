@@ -80,6 +80,12 @@ and off, and edit their content; changes show on the welcome page at once.
 **Dark Mode** tab: **Enable dark mode toggle for visitors** shows a light/dark
 switch on the welcome page and in the client area. It applies to every theme.
 
+The admin area has a dark theme of its own, which this switch does not touch:
+each member of staff turns it on for themselves
+([Staff & Roles](staff-and-roles.md#what-staff-set-for-themselves)). Your
+brand colors stay the same in it. If the entry is missing after an update
+installed with `git pull`, rebuild the assets with `npm run build`.
+
 ## About page and knowledge base
 
 Two related switches are in **Setup → General Settings → Company**, in the

@@ -264,8 +264,8 @@ These are under **Setup → General Settings**, on the **Notifications** tab
     once the address is confirmed, by the code, the link, a password-reset
     link, or signing in with Google or GitHub. The forgot-password form sends
     at most one email a day to such an address, the confirmation email
-    counted. Accounts staff create in the admin area, and logins that
-    existed before PNLCS 1.37.0, are not held back this way.
+    counted. Accounts created by staff in the admin area or through the API,
+    and logins that existed before PNLCS 1.37.0, are not held back this way.
 - **Tor network**: *Refuse sign-ups, password resets, contact messages and
   new tickets from the Tor network*. Off by default. On, the sign-up form,
   the forgot-password form, the contact form, the new-ticket form and the
@@ -274,9 +274,10 @@ These are under **Setup → General Settings**, on the **Notifications** tab
   stay open. The list of exit addresses comes from the Tor Project (IPv4
   only); it is downloaded when you save with the switch on and every hour
   after that, and the card shows how many addresses it holds and when it was
-  downloaded. Nothing is downloaded while the switch is off, and with no list
-  nobody is refused. It is not part of
-  [fraud screening](fraud-screening.md): it gives no order a score.
+  downloaded. With no list nobody is refused. The same card has a separate
+  setting that gives an order placed from Tor a fraud score
+  ([Fraud Screening](fraud-screening.md#orders-from-the-tor-network)); the
+  list is downloaded while either is on.
 - **Social Login**: let customers sign in with Google or GitHub. Each needs
   an OAuth client ID and secret; the section shows the redirect address to
   register with the provider.

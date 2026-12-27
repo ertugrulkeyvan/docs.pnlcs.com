@@ -31,7 +31,7 @@ This page covers what is specific to Plesk. Adding the server, server groups and
 - Plesk's HTTPS port (8443 by default) reachable from the PNLCS server.
 - **Service plans** under **Service Plans** in Plesk if products are to sell a specific plan, and reseller plans if products are to sell reseller accounts.
 
-The module does not verify the server's TLS certificate, so Plesk's self-signed certificate works. Each call times out after 30 seconds.
+The module does not verify the server's TLS certificate unless you tick **Check the panel's TLS certificate (only if it has a trusted one)** on the server, so Plesk's self-signed certificate works by default; see [Check the panel's certificate](../guides/connect-a-server.md#check-the-panels-certificate). Each call times out after 30 seconds.
 
 The module never creates service plans, opens ports or changes Plesk settings.
 
@@ -89,6 +89,7 @@ A product whose plan is a **Reseller: <plan>** entry creates a Plesk reseller on
 | Change password | `PUT /clients/{id}`, then `PUT /domains/{id}` | Changes the panel login password, then the subscription's FTP password. A linked subscription with no customer recorded (the administrator's or a reseller's) changes only its FTP password |
 | Change package | `PUT /domains/{id}` with the plan name | See below |
 | Usage | `GET /clients/{id}/statistics` | See below |
+| Mailbox usage | XML API `webspace` and `site` → `get`, `mail` → `get_info` | Once a day, only when the [mailbox usage warning](../guides/mailbox-usage-warning.md) is on |
 | List accounts | XML API `webspace` → `get`, with `customer` and `reseller` → `get` for the owners | For linking and the sync page; see [Existing subscriptions](#existing-subscriptions) |
 
 **Termination is destructive.** Deleting the subscription deletes its websites, mail and databases. Back up first. If the customer still has other subscriptions on the server, the customer is kept and the message says so; if removing the customer fails, the subscription stays removed and the message gives Plesk's reason.
@@ -108,7 +109,7 @@ A service that has a customer id but no subscription id still acts on the whole 
 Subscriptions that already run on the server can be billed without creating anything:
 
 - **One at a time**: on the client's page, **Add Service** with a Plesk product and server, leave **Create the account on the server now** unticked, and pick the subscription under **Link to an existing account**. The list shows each subscription's domain and owner.
-- **In bulk**: **Sync accounts** on the server's row in **Setup → Servers** lists every subscription and reseller on the server and imports the ones no service bills yet.
+- **In bulk**: **Sync accounts** on the server's row in **Setup → Servers** lists every subscription and reseller on the server and imports the ones no service bills yet, or [links one to a service you already bill](../guides/plesk-existing-accounts.md#linking-to-a-service-you-already-bill).
 
 Linking records the subscription id and, only when a customer owns it, the customer's id; the service's username then becomes the customer's login, and an empty domain becomes the subscription's name. Nothing changes on Plesk. A subscription another live service manages is refused. A refused link adds no service; the form comes back with the reason. See [Plesk: existing accounts and resellers](../guides/plesk-existing-accounts.md).
 
@@ -120,7 +121,7 @@ Linking records the subscription id and, only when a customer owns it, the custo
 
 ## What the customer sees
 
-The service page shows the server name, the Plesk login, and the server's hostname and IP address. The welcome email can include the login and password through the `service_username` and `service_password` merge fields. The same login and password work for the Plesk panel and for FTP.
+The service page shows the server name, the Plesk login, and the server's hostname and IP address. While the service is active, the page also shows **Disk Usage** and **Bandwidth Usage**, read from the server when it is opened. As in the hourly reading, they are the whole Plesk customer's (or reseller's) figures, and a service with no Plesk customer id has none. The welcome email can include the login and password through the `service_username` and `service_password` merge fields. The same login and password work for the Plesk panel and for FTP.
 
 ## Error messages
 

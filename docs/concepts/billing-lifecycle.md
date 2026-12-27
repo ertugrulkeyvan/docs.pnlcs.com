@@ -23,6 +23,7 @@ sources:
   - app/Console/Commands/RenewalNoticeCommand.php
   - app/Console/Commands/InvoiceGenerationCommand.php
   - app/Console/Commands/TaxRatesUpdateCommand.php
+  - app/Support/BillingSchedule.php
   - resources/views/admin/products/edit.blade.php
 ---
 
@@ -62,10 +63,13 @@ card, off by default), the run prepares drafts instead: they get no number
 and are not emailed until staff issue them
 ([Draft renewal invoices](../guides/invoices.md#draft-renewal-invoices)).
 
-The run starts every morning at 06:00. Staff can also start it by hand, for
-every client or for one, with **Generate due invoices now**
-([Invoices](../guides/invoices.md#generate-due-invoices-now)). Only one run
-goes at a time, whoever started it.
+The run starts once a day at the time set in **Daily billing run starts at**
+(Invoices card), 06:00 by default. The label names the time zone the time is
+in, UTC unless your server's configuration says otherwise. The jobs that
+belong to the run move with it ([What runs when](#what-runs-when)). Staff can
+also start it by hand, for every client or for one, with **Generate due
+invoices now** ([Invoices](../guides/invoices.md#generate-due-invoices-now)).
+Only one run goes at a time, whoever started it.
 
 With **Invoice each renewal separately** ticked, each service (with its own
 addons), each domain and each lone addon gets an invoice of its own, so a
@@ -121,8 +125,9 @@ automatic renewal off; what they keep needs nothing from them. The list comes
 from the same query the billing run uses, so it is what they are invoiced for,
 less what they cancel in between.
 
-The notice goes out once a month (`pnlcs:renewal-notice`, daily at 09:30, does
-nothing on other days). `php artisan pnlcs:renewal-notice --dry-run` prints
+The notice goes out once a month (`pnlcs:renewal-notice`, daily, at 09:30 by
+default, does nothing on other days).
+`php artisan pnlcs:renewal-notice --dry-run` prints
 what it would send, on any day. The wording is the **Renewal Notice** email
 template, with `{billing_date}`, `{cancel_by}`, `{account_name}` and
 `{renewal_list}`.
@@ -130,8 +135,12 @@ template, with `{billing_date}`, `{cancel_by}`, `{account_name}` and
 ## Payment reminders
 
 Unpaid invoices get **reminder emails** at fixed points: **7, 3 and 1 day**
-before the due date, and **1, 3, 7 and 30 days** after it. There is no setting
-for these. Each invoice remembers the last reminder it got, so a reminder is
+before the due date, and **1, 3, 7 and 30 days** after it. **First payment
+reminder** (Invoices card) sets where they start: *7 days before due* (the
+default), *3 days before due*, *1 day before due* or *Only after the due
+date*. With short payment terms, such as 7 days, choose *3 days before due*.
+No reminder goes out on the day the invoice was created, and none for a
+draft. Each invoice remembers the last reminder it got, so a reminder is
 never sent twice; if the scheduler missed a day, the next run sends the latest
 reminder due. When staff move an invoice's due date, its reminders start
 again for the new date
@@ -208,7 +217,7 @@ Services and domains **auto-renew** unless the customer turns it off: PNLCS
 raises the renewal invoice, and the customer pays it.
 
 PNLCS charges a stored card only when **Automatic Payment** is switched on
-(Automatic Payment card; off by default). Then, every morning, each unpaid
+(Automatic Payment card; off by default). Then, every day, each unpaid
 invoice due within **Charge this many days before the due date** (default 3),
 or already past due however old, is charged to the customer's stored card
 (the default one, or the card chosen for the service), at most **Attempts per invoice**
@@ -226,6 +235,26 @@ A customer can ask to cancel a service, **Immediate** or at the **End of
 Billing Period**. The nightly run ends the service on the day the request asks
 for (terminating the account on its server) and marks it **Cancelled**.
 
+**Cancelling a renewal invoice** does not stop the renewal: the next billing
+run raises it again. That is what you want when the invoice was wrong and you
+expect a corrected one. When it should not come back, choose **Cancel, Do Not Raise
+Again** instead, on the invoice (shown when it bills a renewal) or as a bulk
+action on the invoice list. Over the API, send
+`stop_rebill` with `status=cancelled` to `updateinvoice`.
+
+The service, addon or domain then keeps its due date, and **nothing is invoiced
+for it while that date stands**. The cancelled invoice says so. Once the date
+moves on, because a renewal is paid or staff change it, the next invoice is
+raised as usual. To bill the item without waiting for that,
+[create an invoice](../guides/invoices.md#bill-a-clients-services-add-ons-and-domains)
+for the client and tick it there; the client can also press **Renew now** on
+the page of an active service or domain. Until then the service keeps running
+unpaid: a cancelled invoice suspends nothing.
+
+To stop billing a service for good, switch its auto-renew off or cancel the
+service. PNLCS can email the customer some days before such a service ends:
+see [Service Expiry Notice](../guides/service-expiry-notice.md).
+
 ## Refunds
 
 You can **refund** a paid invoice — fully or partially — through the original
@@ -237,20 +266,26 @@ money is returned via the gateway. A refund can also issue a credit note
 
 ## What runs when
 
+The times are the defaults. Tasks marked * belong to the daily billing run:
+they move with **Daily billing run starts at** and keep their order and their
+distance from it. Which start times are refused, and when a change takes
+effect, is in [Scheduled Commands](../reference/scheduled-commands.md).
+
 | Task | Schedule |
 |------|----------|
 | Process cancellations | Daily, 02:00 |
-| Database backup | Daily, 04:30 |
-| EU VAT rate update (only when switched on) | Daily, 05:20 |
-| Currency rate update | Daily, 05:30 |
-| Generate renewal invoices | Daily, 06:00 |
-| Mark overdue invoices | Daily, 06:30 |
-| Automatic payment (only when switched on) | Daily, 06:45 |
-| Auto-suspend unpaid services | Daily, 07:00 |
-| Apply late fees | Daily, 07:30 |
-| Payment reminders | Daily, 08:00 |
-| Auto-terminate (only when switched on) | Daily, 08:00 |
-| Renewal notice (only on the renewal notice day) | Daily, 09:30 |
+| Database backup * | Daily, 04:30 |
+| EU VAT rate update (only when switched on) * | Daily, 05:20 |
+| Currency rate update * | Daily, 05:30 |
+| Generate renewal invoices * | Daily, 06:00 |
+| Mark overdue invoices * | Daily, 06:30 |
+| Automatic payment (only when switched on) * | Daily, 06:45 |
+| Auto-suspend unpaid services * | Daily, 07:00 |
+| Apply late fees * | Daily, 07:30 |
+| Payment reminders * | Daily, 08:00 |
+| Auto-terminate (only when switched on) * | Daily, 08:00 |
+| Service expiry notice (only when switched on) | Daily, 08:45 |
+| Renewal notice (only on the renewal notice day) * | Daily, 09:30 |
 | Unsuspend on payment (check for what the payment did not switch back on) | Every 30 minutes |
 | Retry failed provisioning | Every 5 minutes |
 | Add-on fulfilment queue (does nothing unless switched on) | Every 5 minutes |

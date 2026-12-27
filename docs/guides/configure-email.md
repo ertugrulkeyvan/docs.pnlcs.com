@@ -9,6 +9,8 @@ sources:
   - app/Listeners/ApplyEmailTemplate.php
   - app/Rules/EmailList.php
   - app/Listeners/BrandEmailSubject.php
+  - app/Mail/Concerns/LocalizesToRecipient.php
+  - app/Mail/TicketReplyMail.php
 ---
 
 # Configure Email
@@ -68,6 +70,10 @@ them under **Setup → Email Templates**:
   disabled: the password reset link, the email verification, the
   confirmation code and the confirmation that an online withdrawal from an
   order was received.
+- **From name** and **From email** on a template send that one email from
+  another address. The name is used only when an address is set; left empty,
+  the usual sender stays. Your mail server must be allowed to send for the
+  address (SPF, DKIM).
 - **Send a copy to** on a template blind-copies that one email to the
   addresses you enter (comma-separated), on top of the shop-wide copy
   address above. An address in both gets one copy, and an address the email
@@ -77,6 +83,15 @@ them under **Setup → Email Templates**:
   you change it, your text is sent instead; **Use the built-in email** goes
   back to the built-in one and keeps your text for later.
 - **New Device Sign-in** is installed disabled.
+- A **Support** template whose subject has no ticket number the mail import
+  can read is saved with a warning. Keep `[Ticket #{ticket_id}]` in it, so that
+  [replies by email](support-mail-piping.md) find their ticket.
+
+An email goes out in the language the site shows the customer: their own, if it
+is switched on under **Setup → Languages**, otherwise the shop's **Default
+Language**. The template of that language is used. The copies of ticket emails
+that go to the company address and to staff are in the customer's language too.
+**Mass Email** is sent as you wrote it.
 
 Every subject is sent with your company name in front, for example
 `Example Hosting — Invoice #1001`, so you do not need to put it in the
@@ -90,6 +105,19 @@ While **Email Verification** is on (the default), a customer who signs up
 gets the confirmation email first. The welcome email is sent once they
 confirm the address. See
 [Sign-in settings](client-logins-and-permissions.md#sign-in-settings).
+
+## Ticket emails
+
+- **Files from staff replies.** A file added to a ticket reply stays on the
+  ticket. To send it with the email as well, set **Send files from staff
+  replies by email, up to (MB)** (at most 10) under **Setup → General
+  Settings → Notifications → Mail Configuration**. For a file over that size
+  the built-in email says that it can be downloaded from the ticket. `0`, the
+  default, sends no files. A file added while opening a ticket for a customer
+  is never sent.
+- **Who hears about a ticket.** See [Staff alerts](support.md#staff-alerts).
+- **Sending from the department's address.** See
+  [Support Mail Piping](support-mail-piping.md#send-from-the-departments-address).
 
 ## What was sent
 

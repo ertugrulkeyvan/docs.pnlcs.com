@@ -131,6 +131,8 @@ nav:
   - Guides:
       - Set up:
           - Configure email: guides/configure-email.md
+          - Mailbox usage warning: guides/mailbox-usage-warning.md
+          - Service expiry notice: guides/service-expiry-notice.md
           - Payment gateways: guides/payment-gateways.md
           - Tax rules: guides/tax-rules.md
           - Currencies and exchange rates: guides/currencies.md

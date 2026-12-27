@@ -16,6 +16,7 @@ sources:
   - resources/views/client/services/show.blade.php
   - app/Services/PaymentFeeService.php
   - app/Services/InvoiceService.php
+  - app/Support/BillingSchedule.php
 ---
 
 # Payment Gateways
@@ -100,12 +101,16 @@ into **Webhook Signing Secret**. Without it every incoming webhook is refused,
 because an unsigned one could claim any invoice was paid. PayPal payments are
 also re-checked with PayPal directly before an invoice is marked paid.
 
+The webhook also reports refunds and disputes made at the gateway, once you
+enable their events: see [Refunds](#refunds).
+
 ## Stripe
 
 1. In the [Stripe dashboard](https://dashboard.stripe.com), copy the
    **Publishable key** and **Secret key** (test mode first).
 2. Add a webhook endpoint `https://example.com/gateway/stripe/webhook`, and copy
-   its signing secret.
+   its signing secret. For refunds and disputes, add the
+   [events they need](#refunds).
 3. Paste all three into **Setup → Payment Gateways → Stripe** and enable it.
 
 Test card: `4242 4242 4242 4242`, any future expiry, any CVC.
@@ -293,8 +298,9 @@ Invoicing → Automatic Payment**:
 | **Attempts per invoice** | 3 |
 | **Days between attempts** | 3 (at least 1) |
 
-The run starts every day at 06:45, before overdue services are suspended and
-reminders go out. It collects every unpaid invoice that is due, not only
+The run starts every day 45 minutes after the daily billing run (06:45 by
+default; the start is set under **Setup → General Settings → Invoicing →
+Invoices**), before overdue services are suspended and reminders go out. It collects every unpaid invoice that is due, not only
 renewals, including anything already owed on the day you switch it on. Run
 `php artisan pnlcs:auto-charge --dry-run` first to see what the first morning
 would charge.
@@ -362,6 +368,38 @@ there; the other gateways write to the application log file instead.
 A paid invoice can be refunded, fully or in part, from its page in the admin
 area. Gateway payments go back through the gateway; bank transfers are
 refunded outside PNLCS and recorded.
+
+**Refunds made at the gateway**, in its own dashboard, are recorded on the
+invoice when the gateway's webhook reports them. Switch the events on where
+you registered the webhook:
+
+| Gateway | Events to enable | Recorded as a refund | Staff are only told |
+|---|---|---|---|
+| **Stripe** | `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed` | refunds, lost disputes | a dispute is opened or won |
+| **PayPal** | `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`, `CUSTOMER.DISPUTE.CREATED` | refunds | a payment is reversed or a dispute is opened |
+| **Mollie** | nothing to enable | refunds, chargebacks | |
+| **Razorpay** | `refund.processed`, `payment.dispute.lost` | refunds, lost disputes | |
+
+Authorize.Net, Tpay and iyzico do not report refunds: refund those payments
+from PNLCS.
+
+- Such a refund does what a refund from the invoice page does: the invoice
+  status, the affiliate commission and, if switched on, the credit note
+  follow. Nothing is sent to the gateway again, and a refund you started in
+  PNLCS is not counted twice when the gateway reports it.
+- To be told about disputes, add a rule for `payment.disputed` under
+  **Setup → Notification Channels** ([Notifications](notifications.md)). The
+  message about a lost Stripe dispute uses the same event.
+- For **PayPal**, a dispute you lose or a payment that is reversed is not
+  recorded by itself. Record it on the invoice with **Refund via gateway**
+  unticked.
+- Do not also record by hand a refund the webhook reports: a partial refund
+  would be on the invoice twice.
+- A full refund at the gateway of a payment that carried a
+  [payment fee](#payment-fees) is recorded only if **Refund the fee with the
+  payment** is ticked for that gateway. Otherwise it is more than the invoice
+  allows to be refunded, and only a warning is written to the application
+  log. Refund such a payment from PNLCS instead.
 
 With **Issue a credit note on refund** on (**Setup → General Settings →
 Invoicing → Invoices**, off by default), a refund on a numbered VAT invoice also

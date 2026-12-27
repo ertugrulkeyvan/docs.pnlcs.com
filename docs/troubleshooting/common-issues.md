@@ -16,6 +16,7 @@ sources:
   - config/addons.php
   - app/Services/Addons/AddonExecutionService.php
   - app/Services/OrderService.php
+  - config/database.php
   - app/Models/Domain.php
   - resources/views/admin/domains/show.blade.php
   - app/Http/Middleware/BlockTorExits.php
@@ -43,6 +44,20 @@ into `.env`), then reload.
 
 Migrations have not run, or `.env` points at the wrong database. Check the
 `DB_*` values, make sure the database exists, then run
+`php artisan migrate --force`.
+
+### `Specified key was too long` (error 1071)
+
+The migrations stop with this when the database server creates MyISAM tables
+by default. Add this line to `.env`:
+
+```ini
+DB_ENGINE=InnoDB
+```
+
+It applies only to tables created from then on, so on a new installation empty
+the database first. Then start the migrations again: on the install wizard's
+database page, or with `php artisan config:clear` and
 `php artisan migrate --force`.
 
 ### Composer stops with `… does not exist and could not be created` (writing to `vendor/`)
@@ -198,7 +213,11 @@ An invoice is paid, but no hosting account was created: the service stays
    is a domain already set up on the server, for example left by a service
    deleted while its account was kept: remove it on the panel, then press
    **Create Account**.
-5. **Is the scheduler running?** Retries only happen when it runs.
+5. **Is the scheduler running?** Retries only happen when it runs. With
+   `QUEUE_CONNECTION=database` the first try needs it too: accounts are created
+   by a background job, also when staff accept the order by hand. The order's
+   page then says it is *Setting up in the background* and reloads until the
+   services are ready.
 
 ### Nothing happens by itself
 
@@ -239,6 +258,8 @@ notification names it a transfer. So does a transfer the registrar refused.
 For these the button is **Retry transfer**: it sends the transfer to the
 registrar again and shows what the registrar answered when it is refused. A
 transfer the registrar has accepted is under way and has no retry button.
+When the extension needs an EPP code and the domain has none on file, nothing
+is sent and the page says so: start that transfer by hand at the registrar.
 
 ### A product add-on was paid for, but nothing changed on the server
 
@@ -276,7 +297,7 @@ processes the queue every five minutes (`pnlcs:addon-executions:process`).
 The search asks, in this order: the registrar set as **Auto Registrar** for the
 extension (**Setup → Domain Pricing**), if that registrar is switched on (an
 extension on **Manual**, or not in the price list, asks the **Default
-registrar** set on **Setup → Domain Registrars**, or no registrar when that is
+registrar** set on **Setup → General Settings → Domains**, or no registrar when that is
 **None**), then
 the registry over RDAP, then the
 registry's WHOIS server on port 43. A name that none of them answered for shows

@@ -31,6 +31,17 @@ Linking only records the subscription and its owner in PNLCS. **Nothing on Plesk
 2. Check the client (by id; the field offers matching names), product, cycle, amount and next due date.
 3. Click **Import selected**. Each subscription becomes a service of that client, linked as above. **Nothing on Plesk changes.**
 
+### Linking to a service you already bill
+
+A site PNLCS already bills must not be imported a second time. Its row offers the service: tick the row, choose the service in the **Client (id)** column instead of **Create a new service**, and **Import selected** links the subscription to it. The service keeps its client, price and dates; an empty domain is filled in, and when a customer owns the subscription, the username becomes the customer's login.
+
+Only the subscription's own services are offered: the one with the same domain or, if there is none, those of the client whose email or billing email is the owner's. They must be active or suspended, of a Plesk product, not on another server and not linked yet. If a service is missing from the list, correct its domain or the client's email first.
+
+!!! danger
+    Check that the service really is this subscription's. From then on the service manages it, and terminating the service deletes the subscription.
+
+### What a row starts from
+
 Each row opens with a guess you can change:
 
 | Field | Taken from |
@@ -38,7 +49,7 @@ Each row opens with a guess you can change:
 | Client | The price list; else a domain or service already in PNLCS; else the owner's email |
 | Product | The product whose Plesk plan matches the subscription's; the only Plesk product if there is one |
 | Cycle | The price list; else annually, or the product's shortest cycle when it does not sell annual terms. The list offers the cycles the product sells, terms of months included |
-| Amount | The price list; else the product's price for the cycle |
+| Amount | The price list; else the product's price for the cycle (empty for a product **Priced by its configurable options** that has no price of its own) |
 | Next due date | The price list; else the first date after today that is a whole number of cycles after the subscription's creation (empty if Plesk gives no creation date) |
 | Status | Active, or suspended if the subscription is suspended on Plesk |
 

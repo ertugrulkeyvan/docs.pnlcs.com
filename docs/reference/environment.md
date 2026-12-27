@@ -13,7 +13,7 @@ sources:
 # Environment Variables
 
 Every variable PNLCS reads from `.env`: each `env()` call in `config/`,
-together with what `.env.example` ships. That is 128 variables read in
+together with what `.env.example` ships. That is 129 variables read in
 `config/` and 3 more that only `.env.example` names.
 
 Most settings live in the admin area, not here. `.env` holds what PNLCS needs
@@ -77,6 +77,7 @@ defaults are those of the `mysql` connection.
 | `DB_URL` | — | — | | A whole connection as one URL (`mysql://user:pass@host:3306/db`), in place of the separate values |
 | `DB_CHARSET` | `utf8mb4` | — | | Connection character set |
 | `DB_COLLATION` | `utf8mb4_unicode_ci` | — | | Connection collation |
+| `DB_ENGINE` | — (the server's default) | commented out | | Table engine for new tables. Set `InnoDB` where the server creates MyISAM tables by default: installing there stops with `Specified key was too long` (error 1071). Tables that exist already are not changed ([Common issues](../troubleshooting/common-issues.md#specified-key-was-too-long-error-1071)) |
 | `MYSQL_ATTR_SSL_CA` | — | — | | Path to a CA certificate, to connect to the database over TLS |
 
 Read only by connections PNLCS does not use: `DB_FOREIGN_KEYS` (SQLite,

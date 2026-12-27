@@ -23,7 +23,7 @@ Two addons for selling in Poland:
 
 - **KSeF (e-Invoices)** hands paid invoices to KSeF, the Polish national
   e-invoicing system, and emails the customer the invoice with its KSeF
-  number. It also reads back the sales and cost invoices KSeF holds for your
+  number. It also reads back the sales and purchase invoices KSeF holds for your
   NIP.
 - **Company Lookup (PL)** fills in a Polish company's name and address from
   its NIP (tax number) on the admin client form.
@@ -93,12 +93,25 @@ Both pages need the **manage products** permission.
 | Setting | What to enter |
 |---|---|
 | **Taxpayer NIP** | Your NIP, the seller: 10 digits, without the `PL` prefix. |
-| **Environment** | **Integracja** (test system with test data, no legal effect; the default), **Demo** (pre-production, no legal effect) or **Prod** (real invoices). |
-| **Private key (PEM)** | The private key of your MCU certificate. |
-| **Private key passphrase** | Only if the key is protected by one. Left empty on a later save, the stored one is kept. |
-| **Certificate (PEM)** | The MCU certificate. |
+| **Environment** | **Integration** (test system with test data, no legal effect; the default), **Demo** (pre-production, no legal effect) or **Prod** (real invoices). |
+| **Private key (PEM)** | The private key of your MCU certificate. One field per environment. |
+| **Private key passphrase** | Only if the key is protected by one. Left empty on a later save, the stored one is kept. One field per environment. |
+| **Certificate (PEM)** | The MCU certificate. One field per environment. |
 | **Connect timeout (seconds)** | Default `10`. |
 | **Request timeout (seconds)** | Default `60`. |
+
+Each environment has its own private key, passphrase and certificate, in a
+section of the form that opens when you click its name. Only those of the
+chosen **Environment** are used, so you can enter all of them and switch
+between test and production without pasting anything again. The NIP is shared.
+
+!!! important "If you set KSeF up before version 1.40.0"
+    The one certificate and key you saved then stay in use in every
+    environment that has none of its own, although the new fields look empty.
+    As soon as one field of an environment is filled in, only that
+    environment's own fields count, so enter its certificate, private key and,
+    if the key has one, passphrase together. With the certificate alone, KSeF
+    counts as not configured and nothing is sent.
 
 NIP, private key and certificate are all required; without them nothing is
 sent and the connection test says so. Once saved, the private key is never
@@ -109,7 +122,7 @@ Save, then press **Test connection** at the top of the page. It signs in to
 the chosen environment and reports `Connection to the KSeF API works.`, or
 KSeF's reason for refusing.
 
-Start on **Integracja**, pay a test invoice, check the result (below), and
+Start on **Integration**, pay a test invoice, check the result (below), and
 only then switch to **Prod**.
 
 ### Follow the submissions
@@ -118,11 +131,12 @@ only then switch to **Prod**.
 **manage products** permission; also the **KSeF** button on the addon page)
 opens the **KSeF (e-Invoices)** screen. Its **Test connection** button is here
 too. The screen has three tabs, **Sent invoices**, **Sales invoices** and
-**Cost invoices**, and a **Year** and **Month** filter that starts on the
-current month; 20 rows to a page.
+**Purchase invoices**, and a **Year** and **Month** filter. The line under the
+tabs names the environment in use.
 
 **Sent invoices** lists the invoices PNLCS handed to KSeF in the chosen month
-by the date they were sent, newest first: invoice, client, amount, status,
+by the date they were sent, newest first, 20 to a page, starting with the
+current month: invoice, client, amount, status,
 KSeF number and when it was sent. A submission that has no sent date yet,
 because it is still **Pending** or failed with **Error** on its first
 attempt, is listed in the month it was queued, with its **Resend** button. A failed submission shows KSeF's error message under its
@@ -150,34 +164,47 @@ number or the error.
   yourself; once paid it is sent to KSeF like any other invoice, as a normal
   invoice rather than a correction.
 - A [credit note](invoices.md#credit-notes) that a refund issues is **not
-  sent to KSeF**. It is created already paid, so it never passes the payment
-  step that hands an invoice to KSeF, and it does not appear under **Sent
-  invoices**. Report the correction to KSeF yourself.
+  sent to KSeF**, and does not appear under **Sent invoices**. KSeF takes a
+  credit as a correcting invoice (*faktura korygująca*), a document PNLCS does
+  not build. Issue the correction in KSeF yourself.
 
 ### Invoices KSeF holds for you
 
-The **Sales invoices** and **Cost invoices** tabs show what KSeF itself holds
+The **Sales invoices** and **Purchase invoices** tabs show what KSeF itself holds
 for your NIP, not only what PNLCS sent:
 
 - **Sales invoices**: invoices issued under your NIP, including ones issued
   outside PNLCS.
-- **Cost invoices**: invoices other companies issued to you. An invoice
-  whose seller is your own NIP is never listed as a cost.
+- **Purchase invoices**: invoices other companies issued to you. An invoice
+  whose seller is your own NIP is never listed here.
+
+Both tabs start with all months of the current year, grouped by the month of
+issue. Each month shows the number of invoices and their net, VAT and gross
+totals; the current month is open, and a click opens another. The totals add
+up the amounts as they stand on the invoices, whatever their currency.
 
 Each row shows the invoice number, issue date, the buyer (sales) or seller
-(costs), net, VAT and gross, the KSeF number and when it was imported. The
-month filter reads the issue date. Click the number for the invoice's
-details and its XML, with **Download XML**. These are a read-only copy: no
-invoice, client or payment is created in PNLCS.
+(purchases), net, VAT and gross, the KSeF number and when it was imported.
+Click the number for the invoice's details, its lines and its XML, with
+**Download XML**. These are a read-only copy: no invoice, client or payment is
+created in PNLCS. Only invoices of the environment in use are listed.
 
 The import runs every four hours while the addon is active
 (`pnlcs:ksef-import-invoices`, listed as **KSeF invoice import** on the
 automation status page), and **Import from KSeF** at the top of the screen
-queues one now; it needs a working queue. The first import reads the
-current year by issue date. Later imports continue from the last successful
-one, by the date KSeF stored the invoice. KSeF is asked for at most three
-months at a time, and an invoice already imported is updated rather than
-added twice.
+starts one within a minute; both need the
+[scheduler](../reference/scheduled-commands.md). The first import of an
+environment reads the current year by issue date. Later imports continue from
+the last one, by the date KSeF stored the invoice. An invoice already imported
+is updated rather than added twice.
+
+KSeF limits how many requests it answers, so the import leaves about five
+seconds between them, and each new invoice takes one. A first import of a few
+hundred invoices can run for half an hour. While it runs, the screen shows how
+many invoices were fetched, created and updated; reload the page to see it
+move on. When KSeF asks for a longer pause, the import stops, **Import from
+KSeF** says in how many minutes to try again, and the import goes on by itself
+after that.
 
 ### Known limits
 
@@ -186,6 +213,13 @@ added twice.
     later. Such an invoice has no KSeF number in PNLCS, no KSeF block on its
     PDF, and the customer gets no KSeF email, so no email with the invoice
     at all. Check it in KSeF itself.
+
+!!! warning "A first import that stops half-way"
+    Sales invoices are imported before purchase invoices. If the very first
+    import of an environment stops with an error or at KSeF's request limit,
+    the next one continues from the newest invoice it already has, and
+    invoices stored in KSeF before that date are not fetched. Compare the
+    **Purchase invoices** tab with KSeF after the first import.
 
 The customer email, the KSeF number on the PDF and its verification QR code
 (built for the environment you chose) come only once KSeF has accepted the

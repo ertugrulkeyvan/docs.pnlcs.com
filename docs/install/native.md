@@ -3,6 +3,7 @@ sources:
   - app/Http/Controllers/InstallController.php
   - install.sh
   - database/seeders/EmailTemplateSeeder.php
+  - database/seeders/LanguageSeeder.php
   - package.json
   - composer.json
 vars:
@@ -296,6 +297,9 @@ sudo chmod 640 .env
   migrations use MySQL-specific SQL).
 - If the site starts on plain HTTP while you set up TLS, use `http://` in
   `APP_URL` for now and change it in step 15.
+- If your MySQL or MariaDB server creates MyISAM tables by default, add
+  `DB_ENGINE=InnoDB` before step 6, or the migrations stop with
+  [`Specified key was too long`](../troubleshooting/common-issues.md#specified-key-was-too-long-error-1071).
 - Mail server settings (SMTP host, user, password) are entered in the admin
   panel later, not here.
 
@@ -320,7 +324,7 @@ output shows.
 
 The wizard's seeding provides what an installation starts with: four
 starter currencies (USD, EUR, GBP, TRY), VAT rules for European countries,
-ticket departments and statuses, 38 email templates, 30 languages, domain
+ticket departments and statuses, 40 email templates, 31 languages, domain
 pricing and default homepage sections. The knowledge base articles arrive
 with the migrations in this step, and the interface texts ship in `lang/`,
 so neither depends on the seeder.

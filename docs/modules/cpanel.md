@@ -10,6 +10,7 @@ sources:
   - resources/views/client/services/show.blade.php
   - app/Console/Commands/UsagePollingCommand.php
   - app/Services/Module/ModuleUsage.php
+  - app/Mail/ServiceWelcomeMail.php
   - resources/views/admin/services/show.blade.php
 ---
 
@@ -26,7 +27,7 @@ This page covers what is specific to cPanel. Adding the server, server groups an
 - WHM's HTTPS port (2087 by default) reachable from the PNLCS server. If WHM's Host Access Control or a firewall restricts that port, allow the PNLCS server's IP address.
 - At least one **package** in WHM (**Packages → Add a Package**) if products are to sell a specific plan.
 
-The module does not verify the server's TLS certificate, so a self-signed WHM certificate works. Each call times out after 60 seconds.
+The module does not verify the server's TLS certificate unless you tick **Check the panel's TLS certificate (only if it has a trusted one)** on the server, so a self-signed WHM certificate works by default; see [Check the panel's certificate](../guides/connect-a-server.md#check-the-panels-certificate). Each call times out after 60 seconds.
 
 The module never creates packages, opens ports or changes WHM settings.
 
@@ -90,7 +91,7 @@ WHM checks the password against its own password strength setting. If you have r
 
 **Change package** runs when an admin changes a service to another cPanel product, and on paid upgrades and downgrades. It uses the new product's package. If the new product has no package chosen, it fails with "New product does not have a cpanel_package configured."
 
-**Usage** is read every hour by `pnlcs:usage-polling`, for every active cPanel service on an active server, with two calls per server (not one per account). From `listaccts`: disk used and disk limit in MB (an `unlimited` limit is not stored). From `showbw`: bandwidth used, converted from bytes to MB, and the bandwidth limit when it is above zero. Both limits are recorded, which [overage billing](../concepts/servers-and-modules.md#what-the-module-does) compares against. A service whose account is in neither list (removed on the server, or never created) keeps the figures it had and is counted as an error in the command's output. Staff see the figures in the **Resource Usage** card on the service's page.
+**Usage** is read every hour by `pnlcs:usage-polling`, for every active cPanel service on an active server, with two calls per server (not one per account). From `listaccts`: disk used and disk limit in MB (an `unlimited` limit is not stored). From `showbw`: bandwidth used, converted from bytes to MB, and the bandwidth limit when it is above zero. Both limits are recorded, which [overage billing](../concepts/servers-and-modules.md#what-the-module-does) compares against. A service whose account is in neither list (removed on the server, or never created) keeps the figures it had and is counted as an error in the command's output. Staff see the figures in the **Resource Usage** card on the service's page. One reading of a server's accounts is kept for a minute and shared, so customers opening their service pages do not each make WHM list every account.
 
 ### Not supported
 
@@ -101,7 +102,9 @@ WHM checks the password against its own password strength setting. If you have r
 
 ## What the customer sees
 
-The service page shows the server name, the cPanel username, and the server's hostname and IP address. The welcome email can include the username and password through the `service_username` and `service_password` merge fields.
+The service page shows the server name, the cPanel username, and the server's hostname and IP address. While the service is active, the page also shows **Disk Usage** and **Bandwidth Usage**, read from the server when it is opened. These figures can be up to a minute old.
+
+The built-in welcome email gives the username and password with a link to `https://<server hostname>:2083`, the port customers sign in to cPanel on, not WHM's 2087. A welcome email you wrote yourself can include them through the `service_username` and `service_password` merge fields.
 
 ## Error messages
 

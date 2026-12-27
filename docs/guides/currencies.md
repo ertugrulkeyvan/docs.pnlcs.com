@@ -85,7 +85,9 @@ way.
 
 With **Update exchange rates every day** ticked (card **Customer currency and
 exchange rates** on **Setup → Currencies**; on by default), rates are fetched
-every morning at 05:30, against the default currency.
+once a day, half an hour before the
+[daily billing run](../concepts/billing-lifecycle.md#what-runs-when) (05:30 by
+default), against the default currency.
 **Update rates now** fetches them at once, whether the daily update is on or
 not.
 

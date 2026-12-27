@@ -22,7 +22,8 @@ Two separate things send staff alerts:
 - **Built-in emails** to the **Company Email** address (**Setup → General
   Settings → Company**): a new ticket and a customer reply on a ticket. They need no
   setup beyond that address and [working email](configure-email.md). Staff
-  can also get new tickets in their own departments by email. See
+  can also get new tickets and client replies in their own departments by
+  email. See
   [Staff alerts](support.md#staff-alerts).
 - **Notification channels**, set up on this page: you choose which events go
   where.
@@ -138,6 +139,7 @@ Business events:
 | `payment.notification_received` | A customer reports a bank transfer for an invoice; it waits for review. |
 | `payment.failed` | A payment through a gateway was refused or could not be verified. |
 | `payment.charge_needs_review` | An automatic card charge ended in a state PNLCS cannot settle by itself; someone has to check the gateway. |
+| `payment.disputed` | A customer disputed a payment at Stripe or PayPal; someone has to answer it in the gateway's dashboard. Also sent when a Stripe dispute is won or lost, and when PayPal reverses a payment. The gateway must send these events to PNLCS; see [Payment Gateways](payment-gateways.md). |
 | `ticket.opened` | A ticket is opened, by anyone. |
 | `ticket.replied` | A ticket gets a reply; the text says whether from staff or the client. |
 | `ticket.escalated` | An [escalation rule](support-mail-piping.md#escalation-rules) with its notify switch on fired for a ticket. |

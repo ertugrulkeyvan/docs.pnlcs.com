@@ -4,6 +4,9 @@ sources:
   - app/Services/Module/ModuleRegistry.php
   - app/Contracts/ServerModuleInterface.php
   - app/Services/ProvisioningService.php
+  - app/Jobs/ProvisionOrderedService.php
+  - resources/views/admin/orders/show.blade.php
+  - app/Services/Module/ModuleUsage.php
   - app/Console/Commands/ModuleQueueProcessCommand.php
   - app/Http/Controllers/Admin/LiveServerController.php
   - app/Services/DomainHosting.php
@@ -36,7 +39,8 @@ keeps customer machines apart from your own. See
 
 Accounts that already run on a Panelica or Plesk server can be brought into
 billing without creating anything: **Sync accounts** on the server list imports
-them as services linked to their accounts. See
+them as services linked to their accounts, or links them to services you
+already bill. See
 [Connect a Server](../guides/connect-a-server.md#bring-in-accounts-already-on-the-server).
 
 ## Module
@@ -64,8 +68,8 @@ server of that type: from the product's group if it has one, otherwise the
 first active server with that module that has not reached its **Max
 Accounts**. The service then stays on that server.
 
-**Setup → Server modules** lists every installed server module, whether it is
-*Built-in* or *Third-party*, how many servers and products use it, and a
+**Setup → Server modules** lists every installed server module, those switched
+on first, whether it is *Built-in* or *Third-party*, how many servers and products use it, and a
 **Switch off** button: a module that is switched off is no longer offered for
 new servers or products, and what already uses it keeps working. A module in
 use cannot be switched off. Payment gateways, registrars, SSL modules and
@@ -77,8 +81,10 @@ manifest; PNLCS finds it by itself, and a built-in module of the same name
 always wins. See [Writing a module](../developer/modules.md). A module can
 also declare its own server and product settings, which PNLCS then draws on the
 server and product forms; the built-in Proxmox VE and Panelica modules draw
-their server settings and product cards this way. **Setup → Module platform**
-shows which modules do.
+their server settings and product cards this way, and cPanel, Plesk,
+DirectAdmin, HestiaCP and aaPanel their
+[certificate check](../guides/connect-a-server.md#check-the-panels-certificate).
+**Setup → Module platform** shows which modules do.
 See [Module settings platform](../developer/modules-platform.md).
 
 ## Server groups
@@ -102,7 +108,10 @@ For each service, the module can:
 - **Terminate** it (cancellation)
 - **Change password** and **change package** (upgrades/downgrades)
 - **Report usage** (disk / bandwidth) back, checked every hour, for overage
-  billing
+  billing. Customers see it on the page of an active service, read from the
+  server when they open it. Every module that reports usage is shown there:
+  Panelica, cPanel, Plesk, DirectAdmin, HestiaCP, aaPanel, Proxmox VE and
+  Vultr (only the plan's disk size)
 
 ## Upgrades and downgrades
 
@@ -141,6 +150,15 @@ paid upgrade is applied as before, even if the module call fails, since the
 customer has paid.
 
 ## Reliable provisioning
+
+The setup of an accepted order is a background job, whether the order was
+accepted by a payment, by staff or through the API. With
+`QUEUE_CONNECTION=database` (the scheduler runs the jobs) accepting an order
+does not wait for the server; with `QUEUE_CONNECTION=sync` the setup still
+runs before the page answers, and can time out when a server is slow to build
+an account. Until the account exists the service is **Pending**, and for the
+first 15 minutes the order's page says that the setup is running and reloads
+itself. If a service is still Pending after that, open it to see the error.
 
 PNLCS only marks a service **Active** *after* the module confirms the account
 was created. If the module call fails (server down, bad credentials, quota

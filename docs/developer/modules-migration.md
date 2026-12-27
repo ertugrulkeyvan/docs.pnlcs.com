@@ -13,6 +13,10 @@ sources:
   - modules/Servers/Proxmox/ProxmoxModule.php
   - modules/Servers/Panelica/PanelicaModule.php
   - modules/Servers/HestiaCP/HestiaCPModule.php
+  - modules/Servers/AbstractServerModule.php
+  - modules/Registrars/
+  - modules/Ssl/GoGetSSL/GoGetSslModule.php
+  - modules/Gateways/Stripe/StripeModule.php
   - app/Contracts/ModuleManifestInterface.php
   - app/Services/Module/ModuleManifestResolver.php
   - app/Services/Module/ModuleUsage.php
@@ -30,24 +34,27 @@ only how its settings are declared and stored, never what the module does.
 ## Status
 
 `php artisan module:migration-status` shows where each module stands; the same
-report is on **Setup → Module platform** in the admin area. In PNLCS 1.35.0
-no built-in module used the platform; since then three have moved, each in a
-change of its own:
+report is on **Setup → Module platform** in the admin area. Where the built-in
+modules stand:
 
 | Modules | Now | What is on the platform |
 |---|---|---|
 | proxmox | platform | its server settings (node, pool, VM id range, backup storage, capacity alert, cloud-init vendor file, IPv4 pool, TLS check) as `server` fields with a cross-field check in `validateConfig()`, and its product card as a `ModuleProductPanelInterface` card |
 | panelica | platform | its server TLS switch as a `server` field, and its product card as a `ModuleProductPanelInterface` card |
-| hestiacp | platform | nothing beyond the standard server fields: it declares an empty schema and `kind` `none` credentials, so the usual credential checks apply |
-| cpanel, plesk, directadmin, aapanel, vultr, custom, panelicalicense | legacy | no settings: they use only the standard server fields |
-| gateways, registrars, SSL modules | legacy | their own scopes, which PNLCS does not read yet |
+| cpanel, plesk, directadmin, hestiacp, aapanel | platform | one `server` field, **Check the panel's TLS certificate**, off by default. The credentials stay in the standard server fields (`kind` `none`), so the usual credential checks apply |
+| vultr, custom, panelicalicense | legacy | no settings: they use only the standard server fields, or none |
+| all registrars | platform | their settings in the `registrar` scope; `manual` has none, so its schema is empty |
+| gogetssl | platform | its settings in the `ssl` scope |
+| stripe | platform | its settings in the `gateway` scope |
+| the other gateways | legacy | they describe their form with `getConfigFields()` |
 
 The settings kept their names and storage: Proxmox server settings are still
 in `servers.settings`, and the Proxmox and Panelica product cards still save
-their values as top-level keys of `config_options`, so existing servers and
-products need no migration.
+their values as top-level keys of `config_options`. Registrar, SSL and Stripe
+settings stay in their own tables under the same names. Nothing already saved
+needs a migration.
 
-Several built-in modules list fields in `getConfigFields()` that the server
+Several built-in server modules list fields in `getConfigFields()` that the server
 form never shows; they read the standard `username`, `password` and
 `access_hash` columns of the server. Such a module needs no platform schema
 until it gains a setting that is not one of those standard fields. Declaring
@@ -55,25 +62,27 @@ one anyway would duplicate the credentials, so it is deliberately not done.
 
 ### On the module manifest
 
-The report above only says whether a module declares **settings**. Since
-PNLCS 1.36.0 a module can also declare its server form, its option sources and
-its usage figures on the [module manifest](modules-platform.md#the-module-manifest),
-and a module listed as *legacy* above may well do so. Where the built-in
-server modules stand in PNLCS 1.37.0:
+*Platform* and *legacy* above are only about **settings**. A module can also
+declare its server form, its option sources and its usage figures on the
+[module manifest](modules-platform.md#the-module-manifest), and a module listed
+as *legacy* may well do so (Vultr does). The report shows this in a column of its
+own, **Manifest declares**. Where the built-in server modules stand:
 
 | Modules | Server-form profile | Usage |
 |---|---|---|
-| hestiacp, cpanel, plesk, directadmin | on the manifest | on the manifest (`UsageProvider`): disk and bandwidth, read by the hourly poll in place of `usageUpdate()` |
-| panelica, proxmox, aapanel, vultr | on the manifest | their own `usageUpdate()`, as before |
+| hestiacp, cpanel, plesk, directadmin, panelica, proxmox, aapanel, vultr | on the manifest | on the manifest (`UsageProvider`), read by the hourly poll in place of `usageUpdate()` ([what each reports](modules-platform.md#usage-metrics)) |
 | custom | none: the generic server form | none |
 | panelicalicense | none: it has no server record | none |
 
 The server form's own table of types now holds only the generic entry and
-CyberPanel, a type from older installations that has no module. No built-in
-module lists option sources, and none implements the older
-`ModuleServerFormInterface`, `ModuleOptionSourceInterface` or
-`ModuleUsageInterface`; those stay for third-party modules
-(`ModuleUsageInterface` is deprecated and to be removed in PNLCS 2.0).
+CyberPanel, a type from older installations that has no module. cPanel also
+gives the port customers sign in on there (`clientPanelPort`, 2083).
+
+The older `ModuleServerFormInterface`, `ModuleOptionSourceInterface` and
+`ModuleUsageInterface` are deprecated and to be removed in PNLCS 2.0. Of the
+built-in modules only the HRD and OVH registrars still use one of them: they name
+the method that fills their contact field select through
+`ModuleOptionSourceInterface`, and the report shows it as *Option lists*.
 
 ## Waves
 
@@ -82,13 +91,13 @@ module can use the platform from the start.
 
 | Wave | Modules | Change |
 |---|---|---|
-| W1 | custom, aapanel, plesk, directadmin, hestiacp, cpanel, vultr | standard fields; no schema needed unless a module-specific setting appears (hestiacp moved anyway, with an empty schema) |
+| W1 | custom, aapanel, plesk, directadmin, hestiacp, cpanel, vultr | standard fields; no schema needed unless a module-specific setting appears. All but custom and vultr moved for the certificate check |
 | W2 | proxmox | server settings and product card (done) |
 | W3 | panelica | server TLS switch and product card (done) |
-| W4 | gateways | `gateway` scope, with every payment case working as before ahead of the switch |
-| W5 | registrars, SSL modules | `registrar` / `ssl` scope |
+| W4 | gateways | `gateway` scope, with every payment case working as before ahead of the switch (done for stripe) |
+| W5 | registrars, SSL modules | `registrar` / `ssl` scope (done) |
 | W6 | addons, widgets, reports | addon settings and capabilities |
-| W7 | built-in server modules | the module manifest, one capability at a time: server-form profile (done for all eight that have a server form of their own), usage (done for hestiacp, cpanel, plesk, directadmin), option sources |
+| W7 | built-in server modules | the module manifest, one capability at a time: server-form profile (done for all eight that have a server form of their own), usage (done for the same eight), option sources |
 
 ## Mechanism
 

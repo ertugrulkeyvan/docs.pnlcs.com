@@ -6,6 +6,7 @@ sources:
   - modules/Servers/Proxmox/ProxmoxModule.php
   - modules/Servers/Proxmox/Concerns/
   - lang/en/proxmox.php
+  - resources/views/client/services/show.blade.php
 ---
 
 # 5. The customer's panel
@@ -29,6 +30,12 @@ panel. The admin's service page shows the same panel
   it); without the agent, only the disk's size.
 - **IP addresses** (click to copy), **operating system**, **login** and
   **password** (show / copy).
+
+Above the panel, the page of an active service shows **Disk Usage** and
+**Bandwidth Usage**: the disk's size and how much of it is used, and the traffic
+of this calendar month against the product's monthly traffic. When Proxmox's
+server list has no figure for the disk used, as is usual for virtual machines,
+a dash stands in its place.
 
 The customer's list of services shows each server's address under its name,
 and the service page's server details show the server's own address in place

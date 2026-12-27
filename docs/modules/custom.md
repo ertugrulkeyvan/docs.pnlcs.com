@@ -63,7 +63,7 @@ The product's **Server Module** list also has **None - nothing is created on a s
 
 | | Custom/No Module | None |
 |---|---|---|
-| Activation when the order is accepted | Through the module: always succeeds | Set active directly; for a hosting, reseller or VPS product a warning is logged that nothing was created on any server |
+| Activation when the order is accepted | Through the module, as a queued job: always succeeds | Set active directly; for a hosting, reseller or VPS product a warning is logged that nothing was created on any server |
 | **Auto Setup**: when the order is placed | Activated when the order is placed | Waits until the order is accepted |
 | Create, suspend, unsuspend, terminate and change password from the service page | Succeed and change the service's status | Refused with "No server module configured for this product." |
 

@@ -16,6 +16,8 @@ sources:
   - resources/views/admin/clients/show.blade.php
   - lang/en/panelica.php
   - app/Services/ServerAccountSync.php
+  - app/Services/Module/ModuleUsage.php
+  - resources/views/client/services/show.blade.php
   - app/Services/Addons/AddonExecutionService.php
   - app/Services/AddonService.php
   - config/addons.php
@@ -194,10 +196,11 @@ the service to it (below).
   account on the server". If the panel refuses the termination, nothing is deleted or changed.
 - **Change password** of the panel account. The new password is saved on the service.
 - **Change package**: see [Package changes](#package-changes).
-- **Usage**, every hour: disk used and disk quota in MB, and this month's bandwidth in MB, for each active service.
-  A service without a stored panel user id, or one the panel gives no figures for, is counted as an error. The
-  customer's service page also reads disk, bandwidth, counts of domains, mailboxes, FTP accounts and databases, and,
-  on panels that report it, the account's own CPU and memory use, live.
+- **Usage**, every hour, for each active service: disk used and disk quota, this month's bandwidth, counts of
+  domains, mailboxes, FTP accounts and databases, and, on panels that report it, the account's own CPU and memory
+  use. A service without a stored panel user id, or one the panel gives no figures for, is counted as an error.
+  Staff see the figures in the **Resource Usage** card on the service's page. The customer's page of an active
+  service shows the same ones, read from the panel when it is opened.
 - **Login to Control Panel**: the customer's button asks the panel for a single-use sign-in link for their account.
   It is refused for a cancelled, terminated or fraud service and for a service with no server.
 - **Live Servers**: staff sign in to the panel as the owner of the API key. See [Live Servers](../guides/live-servers.md).
@@ -323,6 +326,11 @@ is a single Panelica product, and the next due date only from an uploaded price 
 username: a price list row matches an account when its `domain` column holds that username, and the imported service
 takes the username as its domain. Reseller accounts are marked **Reseller** on the page and are imported with no
 domain. Importing needs the permissions to edit clients and to manage services.
+
+An account you already bill can be linked to its service instead of being imported: tick its row and choose the
+service in place of **Create a new service**. The service keeps its client, price, dates and domain. Offered are the
+active or suspended Panelica services, not linked yet and not on another server, of the client whose email or billing
+email is the account's; if one is missing, correct the client's email first.
 
 ## Error messages
 

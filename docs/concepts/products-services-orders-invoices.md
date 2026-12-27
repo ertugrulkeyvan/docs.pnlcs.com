@@ -54,7 +54,9 @@ A **product** is an entry on your price list. It defines:
 - Whether customers may move to another package (**Customers can move to
   another package**, on by default) and which ones (**Upgrade packages**;
   none ticked allows any package of the same module)
-- Optional **configurable options**, **add-ons**, a **free domain** (the first
+- Optional **configurable options** (which can also make up the whole price:
+  [Products priced by their options](../guides/promotions-and-addons.md#products-priced-by-their-options)),
+  **add-ons**, a **free domain** (the first
   year of a domain registered or transferred with it, for the extensions and
   cycles you choose; with **Renewals free too, while the service stays on one
   of these cycles** ticked, off by default, its renewals as well), welcome
@@ -98,7 +100,7 @@ Order statuses:
 | Status | Meaning |
 |--------|---------|
 | **Pending** | Placed, waiting to be accepted: usually waiting for payment, or paid and waiting for you because a product is set to *Only when an admin accepts the order* |
-| **Active** | Accepted — services have been activated/provisioned |
+| **Active** | Accepted. Services on a server are set up [in the background](servers-and-modules.md#reliable-provisioning), so they can stay *Pending* for a few minutes; the order's page says so and reloads |
 | **Cancelled** | Called off; its services are cancelled (accounts on a server are terminated) and an unpaid invoice is cancelled |
 | **Fraud** | Flagged as fraudulent, by you or by fraud screening; its active services are suspended and an unpaid invoice is cancelled |
 
@@ -229,7 +231,7 @@ the customer owns, which keeps billing long after the order is history.
 **Why is my service "Pending" and not "Active"?**
 The order hasn't been accepted yet — usually because the invoice is still
 unpaid, or the product's **Auto Setup** is *Only when an admin accepts the
-order* — or the server refused to create the account and the attempt is
+order* — or the setup is still running in the background, or the server refused to create the account and the attempt is
 waiting to be retried. See [The Billing Lifecycle](billing-lifecycle.md).
 
 **A customer paid but nothing was provisioned.**

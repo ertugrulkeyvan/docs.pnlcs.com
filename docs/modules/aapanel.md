@@ -1,3 +1,11 @@
+---
+sources:
+  - modules/Servers/AaPanel/
+  - modules/Servers/AbstractServerModule.php
+  - app/Services/Module/ModuleUsage.php
+  - resources/views/client/services/show.blade.php
+---
+
 # aaPanel hosting accounts
 
 The `aapanel` server module provisions **Sub aaPanel customer accounts** (aaPanel's **Account** feature). It uses the same `/v2/virtual/` API as aaPanel's own WHMCS integration; WHMCS is not needed. Customers manage their websites, databases, mail and DNS inside their own Sub aaPanel.
@@ -9,7 +17,7 @@ The `aapanel` server module provisions **Sub aaPanel customer accounts** (aaPane
 - At least one **resource package** under Account → Package, and a storage disk.
 - The panel's **API enabled** (Settings → API) with the **PNLCS server's IP address** on its whitelist.
 
-aaPanel serves its API with a self-signed certificate by default, so the certificate is not verified, as with every other panel module. Redirects are never followed. Use the panel's actual HTTPS port; recent installs pick a random one.
+aaPanel serves its API with a self-signed certificate by default, so the certificate is not verified unless you tick **Check the panel's TLS certificate (only if it has a trusted one)** on the server; see [Check the panel's certificate](../guides/connect-a-server.md#check-the-panels-certificate). Redirects are never followed. Use the panel's actual HTTPS port; recent installs pick a random one.
 
 The module never installs Sub aaPanel, buys licences, opens firewall ports, changes API access or creates packages.
 
@@ -30,7 +38,7 @@ Creating an account allocates the account and its package limits. It does not cr
 - Terminate, deleting the account's hosted resources
 - Password change
 - Package change
-- Disk and bandwidth usage, converted from bytes to MB
+- Disk and bandwidth usage, converted from bytes to MB: every hour for active services, and read from the panel when a customer opens the page of an active service
 - **Login to panel**: the customer opens their Sub aaPanel with a single-use link the panel mints (`get_account_temp_login_token`); the address is the one the panel returns.
 
 aaPanel's own WHMCS module (checked 2026-10-10) implements create, terminate, password change and single sign-on, and leaves suspend, unsuspend and package change unimplemented. PNLCS adds them through `modify_account`, sending the account's current settings with only the change applied, as the panel's own Account screen does.

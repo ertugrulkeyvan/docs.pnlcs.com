@@ -10,12 +10,13 @@ sources:
 
 # Translations
 
-PNLCS ships in 30 languages. English, Turkish, Polish, Chinese and German are
-complete, and the test suite keeps them complete. The other 25 are community
+PNLCS ships in 31 languages. English, Turkish, Polish, Chinese and German are
+complete, and the test suite keeps them complete. The other 26 are community
 languages: they are translated as people contribute, and any text a community
 language does not have yet is shown in English - never as a raw key, and never
-as a broken page. Italian has been translated in full by a contributor; it
-stays a community language, so the tests do not hold new texts to it. Every
+as a broken page. Spanish, Bulgarian, Brazilian Portuguese and French are
+nearly complete, and Italian, Ukrainian and Russian about nine tenths; they
+stay community languages, so the tests do not hold new texts to them. Every
 language you improve reaches every PNLCS install.
 
 ## Where the texts live
@@ -35,7 +36,8 @@ lang/
 `email`, `errors`, `group`, `install`, `messages`, `pagination`,
 `panelica_license`, `panelica`, `passwords`, `pdf`, `proxmox`, `reports`,
 `sections`, `validation` and `whmcs_import`. The complete languages have all
-21; Spanish, Italian, Russian and Ukrainian have every file but `addons`; most
+21, and so do Bulgarian, Spanish, French and Brazilian Portuguese; Italian,
+Russian and Ukrainian have every file but `addons`; the other 19
 community languages have six (`admin`, `client`,
 `common`, `email`, `proxmox`, `whmcs_import`), and every text of a missing file
 is shown in English. Laravel's own validation messages are read first from
@@ -163,7 +165,7 @@ The email templates (**Setup → Email Templates**) are database rows, one set
 per language, which the operator edits. A language starts from the set PNLCS
 ships for it in `database/data/email_templates/<code>.php`, template name =>
 subject and message; a language without that file starts from the English
-set. German and Polish are shipped today.
+set. German, Polish and Bulgarian are shipped today.
 
 ```php
 return [

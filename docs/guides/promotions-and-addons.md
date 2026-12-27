@@ -18,6 +18,8 @@ sources:
   - modules/Servers/Panelica/PanelicaModule.php
   - config/addons.php
   - app/Services/ConfigOptionService.php
+  - app/Models/Product.php
+  - app/Models/Service.php
   - resources/views/admin/config/config-options.blade.php
   - app/Models/ProductBundle.php
   - resources/views/admin/config/bundles.blade.php
@@ -211,7 +213,11 @@ by staff.
 ### Managing an addon on a service
 
 The **Product Addons** card on the service's admin page lists each addon
-with its amount, cycle, next due date and status, and these buttons:
+with its amount, cycle, next due date and status, and the buttons below. When
+the service has active addons on its own billing cycle, its page shows **Total
+with addons** under the amount, and so does the client's **Services** tab. The
+customer sees it on their service page as **Total with add-ons**. An addon on
+another cycle is not counted.
 
 | Button | Shown for | What it does |
 |---|---|---|
@@ -295,6 +301,25 @@ updates as they choose. The chosen options are saved on the service.
 Modules that read options, such as Proxmox, use them when they create the
 service. For how Proxmox names its options, see
 [Create the product](proxmox/create-the-product.md).
+
+### Products priced by their options
+
+A product can have no price of its own and cost what the chosen options add up
+to, such as a VPS sold by its CPU, memory and disk. Tick **Priced by its
+configurable options** under the prices on the product's form, and enter `0`
+for each billing cycle you sell. Set the others to `-1`: with the box ticked, a
+cycle at `0` is on sale.
+
+- A customer who chooses no paid option cannot order: *Choose at least one of
+  the options: this product is priced by them.*
+- The store shows the price as *from* the cheapest order possible.
+- The price may also be above 0; the options are added to it, as on any
+  product.
+- Staff placing an order (**Add New → New Order**) have no options to choose.
+  For a product at 0 they enter the price themselves; without one the order is
+  refused. Over the API, send `priceoverride`: a product at 0 without it is
+  left out of the order.
+- The box has no effect on a product whose payment type is *Free*.
 
 ## Product bundles
 

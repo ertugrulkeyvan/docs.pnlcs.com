@@ -30,6 +30,8 @@ sources:
   - app/Console/Commands/ModuleQueueProcessCommand.php
   - app/Console/Commands/UsagePollingCommand.php
   - app/Http/Controllers/Client/ServiceController.php
+  - app/Mail/ServiceWelcomeMail.php
+  - app/Support/ModuleSettings.php
   - resources/views/client/services/show.blade.php
   - resources/views/admin/services/show.blade.php
   - app/Models/ServiceUsageMetric.php
@@ -40,6 +42,9 @@ sources:
   - resources/views/admin/config/partials/module-credential-fields.blade.php
   - resources/views/admin/config/servers.blade.php
   - resources/views/admin/config/module-platform.blade.php
+  - resources/views/admin/config/gateways.blade.php
+  - resources/views/admin/config/registrars.blade.php
+  - resources/views/admin/config/ssl-modules.blade.php
   - resources/views/admin/products/edit.blade.php
   - resources/views/admin/products/create.blade.php
   - modules/Servers/Proxmox/ProxmoxModule.php
@@ -50,6 +55,10 @@ sources:
   - modules/Servers/DirectAdmin/DirectAdminModule.php
   - modules/Servers/AaPanel/AaPanelModule.php
   - modules/Servers/Vultr/VultrModule.php
+  - modules/Servers/AbstractServerModule.php
+  - modules/Registrars/
+  - modules/Ssl/GoGetSSL/GoGetSslModule.php
+  - modules/Gateways/Stripe/StripeModule.php
   - database/migrations/2026_12_01_000001_create_module_credentials_table.php
   - database/migrations/2026_12_01_000002_add_lease_to_module_queue_table.php
   - tests/Fixtures/AcmeCloud/AcmeCloudModule.php
@@ -69,20 +78,21 @@ the core.
 Everything on this page is optional. A module that implements none of these
 interfaces keeps working exactly as before (the "legacy path").
 
-**What works today.** The platform is wired up for **server modules** only:
-their **server** settings (on **Setup → Servers**) and their **product**
-settings (on the new product form and the product's edit page). The other
-scopes and some interface methods are already defined and checked by
-`module:check`, but nothing in PNLCS reads them yet; each section below says
-which. The built-in **Proxmox VE**, **Panelica** and **HestiaCP** modules
-declare settings this way.
+**What works today.** The platform draws the **server** settings (on **Setup →
+Servers**) and **product** settings (on the new product form and the product's
+edit page) of server modules, and the settings of **gateway**, **registrar** and
+**SSL** modules on their own pages. The other scopes and some interface methods
+are already defined and checked by `module:check`, but nothing in PNLCS reads
+them yet; each section below says which. Of the built-in modules, all
+registrars, GoGetSSL, Stripe and seven server modules declare their settings
+this way ([the list](modules-migration.md#status)).
 
-Since PNLCS 1.36.0 a server module can also answer on one
-[module manifest](#the-module-manifest) for three more things: which standard
+A server module can also answer on one
+[module manifest](#the-module-manifest) for four more things: which standard
 fields the server form shows for its type, which of its methods may fill a
-select, and the usage figures it reports. Eight built-in server modules
-describe their server form there, and HestiaCP, cPanel/WHM, Plesk and
-DirectAdmin report their usage through it.
+select, the usage figures it reports, and the port customers sign in on. The
+eight built-in modules with a server form of their own describe that form and
+report their usage there.
 
 The fictional reference module is `tests/Fixtures/AcmeCloud/AcmeCloudModule.php`;
 it implements the settings, capabilities, staff and customer section and
@@ -108,17 +118,17 @@ All interfaces are in `app/Contracts/`.
 
 | Interface | Methods | Used by PNLCS today |
 |---|---|---|
-| `ModuleConfigProviderInterface` | `configSchema(string $scope): array`, `credentialRequirement(): array` | Yes, for server modules: the `server` and `product` scopes and the credentials |
-| `ModuleValidationInterface` | `validateConfig(string $scope, array $values, array $existing = []): array` (field => message) | Yes: called after the schema rules on the server and product forms; the first message is shown |
+| `ModuleConfigProviderInterface` | `configSchema(string $scope): array`, `credentialRequirement(): array` | Yes: the `server` and `product` scopes and the credentials for server modules, and the `gateway`, `registrar` and `ssl` scopes for those types |
+| `ModuleValidationInterface` | `validateConfig(string $scope, array $values, array $existing = []): array` (field => message) | Yes: called after the schema rules on the server, product, gateway and registrar forms (not on the SSL one); the first message is shown |
 | `ModuleCapabilitiesInterface` | `capabilities(): array` (a list of strings) | Only listed on **Setup → Module platform**; no feature is switched on by it yet |
 | `ModuleAdminPanelInterface` | `adminAreaPanel(Service)`, `adminActions(?Service)`, `adminServiceFields(Service)`, `saveAdminServiceFields(Service, array)` | `adminAreaPanel` draws the section on the staff service page and `adminActions` gives its buttons (in place of `adminAreaPanel()` / `customFunctions()` found by name). `adminServiceFields` and `saveAdminServiceFields` are not called yet |
 | `ModuleClientAreaInterface` | `clientAreaPanel(Service)` | Yes: the section on the customer's service page |
 | `ModuleLifecycleInterface` | `install()`, `upgrade(string $fromVersion)`, `uninstall(bool $keepData)` | Not called yet |
 | `ModuleProductPanelInterface` | `productPanel(Product)`, `productPanelAppliesTo(string $serverType)`, `validateProductPanel(array $input, ?Product)`, `saveProductPanel(Product, array $input)` | Yes, on the product's edit page |
-| `ModuleManifestInterface` | `manifest(): ModuleManifest` | Yes: the server-form profile, the option sources and the usage provider are read from it ([The module manifest](#the-module-manifest)). Its `settingsSchema` member is not read yet |
+| `ModuleManifestInterface` | `manifest(): ModuleManifest` | Yes: the server-form profile, the option sources, the usage provider and the customer panel port are read from it ([The module manifest](#the-module-manifest)). Its `settingsSchema` member is not read yet |
 | `UsageProvider` | `metrics(): array`, `snapshot(Service): array` | Yes, when the manifest names it: the hourly usage poll and the customer's live-usage request ([Usage metrics](#usage-metrics)) |
-| `ModuleOptionSourceInterface` | `optionSources(): array` (a list of method names) | Yes, for a module whose manifest lists no option sources: the only methods a field's `options_source` may name ([Dynamic options](#dynamic-options)) |
-| `ModuleServerFormInterface` | `serverFormProfile(): array` | Yes, for a module whose manifest gives no server-form profile: which standard fields the server form shows for the module's type ([The standard server fields](#the-standard-server-fields)) |
+| `ModuleOptionSourceInterface` | `optionSources(): array` (a list of method names) | Yes, but deprecated. For a module whose manifest lists no option sources: the only methods a field's `options_source` may name ([Dynamic options](#dynamic-options)) |
+| `ModuleServerFormInterface` | `serverFormProfile(): array` | Yes, but deprecated. For a module whose manifest gives no server-form profile: which standard fields the server form shows for the module's type ([The standard server fields](#the-standard-server-fields)) |
 | `ModuleUsageInterface` | `usageMetrics(): array`, `usageSnapshot(Service): array` | Yes, but deprecated: the older way to report usage, kept until PNLCS 2.0 and read as a `UsageProvider` ([Usage metrics](#usage-metrics)) |
 
 Without `ModuleAdminPanelInterface` / `ModuleClientAreaInterface`, PNLCS still
@@ -158,7 +168,7 @@ The interface for each module type stays the same: `ServerModuleInterface`,
 is a PHP interface, not the `pnlcs.json` file, which is the module's
 [manifest file](#manifest).) Its
 only method returns an `App\Support\Module\ModuleManifest`, a small value with
-four optional members:
+five optional members:
 
 ```php
 use App\Contracts\ModuleManifestInterface;
@@ -173,6 +183,7 @@ class AcmeCloudModule extends AbstractServerModule implements ModuleManifestInte
             serverForm: new ServerFormProfile(username: false, passwordLabel: 'API Key', port: 443),
             optionSources: ['listRegions'],
             usage: new AcmeCloudUsage,       // an App\Contracts\UsageProvider
+            clientPanelPort: 8444,           // only when customers use another port
         );
     }
 }
@@ -183,6 +194,7 @@ class AcmeCloudModule extends AbstractServerModule implements ModuleManifestInte
 | `serverForm` | a `ServerFormProfile`: the standard fields of the server form ([The standard server fields](#the-standard-server-fields)) | yes |
 | `optionSources` | the methods a field's `options_source` may name ([Dynamic options](#dynamic-options)) | yes |
 | `usage` | a `UsageProvider` ([Usage metrics](#usage-metrics)) | yes |
+| `clientPanelPort` | the port customers sign in to the panel on, for a panel that serves them on another port than the one the module talks to (cPanel: 2083 beside WHM's 2087) | yes: the panel link in the welcome email uses it. Left out, or outside 1 to 65535, the link has the server's own port |
 | `settingsSchema` | a name for the module's settings schema (a class name or a key) | not yet: it is kept on the manifest and nothing uses it. Settings are still declared with `configSchema()` |
 
 **The older interfaces keep working.** PNLCS reads these three capabilities
@@ -200,14 +212,16 @@ for a module whichever way it declares them:
   manifest: the older interfaces answer, and `module:check` reports it. An
   older declaration that throws counts as not declared. Neither breaks a form.
 
-`ModuleUsageInterface` is marked deprecated and is to be removed in PNLCS 2.0.
-The other two older interfaces are not deprecated yet.
+`ModuleServerFormInterface`, `ModuleOptionSourceInterface` and
+`ModuleUsageInterface` are deprecated: they work in every 1.x version and are to
+be removed in PNLCS 2.0. New code uses the manifest.
 
 Declaring settings (`ModuleConfigProviderInterface`), capabilities, the staff
 and customer sections and the product card are not part of the manifest; they
 keep their own interfaces. **Setup → Module platform** and
-`module:migration-status` do not show what a manifest declares: a module with
-a manifest and no `configSchema()` is still listed as *Legacy* there.
+`module:migration-status` show both: *Platform* or *Legacy* says only whether the
+module implements `ModuleConfigProviderInterface`, and the **Manifest declares**
+column lists what is on its manifest ([Commands](#commands)).
 
 Why the manifest has this shape is recorded in
 [ADR 0001](adr/0001-module-manifest.md).
@@ -221,8 +235,11 @@ scopes you use and an empty array for the others.
 |---|---|---|---|
 | `server` | `servers.settings` (JSON) | no: declare them as credentials | yes (server modules) |
 | `product` | `products.config_options['modules'][<module name>]` | no: declare them as credentials | yes (server modules) |
+| `gateway` | `gateway_settings`, encrypted | yes | yes |
+| `registrar` | `registrar_settings`, encrypted | yes | yes |
+| `ssl` | `ssl_module_settings`, encrypted | yes | yes |
 | `service` | — | no | not yet |
-| `gateway`, `registrar`, `ssl`, `addon`, `global` | — | yes | not yet |
+| `addon`, `global` | — | yes | not yet |
 
 A secret field (type `password` or `secret`, or `'secret' => true`) in a scope
 that does not allow it makes the whole schema invalid.
@@ -248,6 +265,52 @@ page, shown when that **Server module** is chosen (not for SSL products). The
 **new product** form shows the same card for the chosen module, so a
 `required` product field can be filled in when the product is created; the
 cards of other modules are not sent.
+
+### Gateway, registrar and SSL settings
+
+A gateway, registrar or SSL module that returns fields for its own scope gets
+them on its card under **Setup → Payment Gateways**, **Setup → Domain
+Registrars** or **Setup → SSL Modules**. With no fields, or a schema that is not
+valid, PNLCS draws `getConfigFields()` as before. Values are stored under the
+field names either way, so moving a module changes nothing that was saved.
+
+```php
+public function configSchema(string $scope): array
+{
+    if ($scope !== 'registrar') {
+        return [];
+    }
+
+    return [
+        ['name' => 'api_key', 'label' => 'API Key', 'type' => 'password', 'required' => true],
+        ['name' => 'sandbox', 'label' => 'Sandbox', 'type' => 'bool', 'default' => '0'],
+    ];
+}
+
+public function credentialRequirement(): array
+{
+    return ['kind' => 'none', 'required' => false, 'fields' => []];
+}
+```
+
+These three forms are simpler than the server and product ones:
+
+- Declare secrets as `password` fields. They are never printed back, and a blank
+  save keeps the stored value. `credentialRequirement()` is not used here.
+- `text`, `password`, `textarea`, `select` and `bool` have an input of their own.
+  The other types are drawn as a text box and still validated. `multiselect`
+  does not work, and `read_only` and `placeholder` have no effect.
+- `description` is shown for gateways and SSL modules, not for registrars. Labels
+  are translated for registrars only; for the other two, pass the label through
+  `__()` yourself.
+- **Required fields.** A registrar is saved without them only while **Enable
+  registrar** is not ticked. An SSL module is always refused without them. A
+  gateway can be saved half-filled, but is not offered at checkout until they all
+  have a value.
+- Every value is stored as text; a `bool` is `1` or `0`.
+- Keep `getConfigFields()` with the same names, `required` marks and `password`
+  types: the API's module configuration calls, the domain sync and the registrar
+  balance check still read it.
 
 ## Schema fields
 
@@ -309,11 +372,11 @@ example plans or regions read live from the panel:
 
 ```php
 class AcmeCloudModule extends AbstractServerModule implements
-    ModuleConfigProviderInterface, ModuleOptionSourceInterface
+    ModuleConfigProviderInterface, ModuleManifestInterface
 {
-    public function optionSources(): array
+    public function manifest(): ModuleManifest
     {
-        return ['listRegions'];
+        return new ModuleManifest(optionSources: ['listRegions']);
     }
 
     public function listRegions(): array
@@ -327,8 +390,8 @@ class AcmeCloudModule extends AbstractServerModule implements
 ```
 
 - The method must be listed in the manifest's `optionSources`, or by
-  `optionSources()` of `ModuleOptionSourceInterface` when the manifest lists
-  none, and must be public, not static and take no required arguments. Otherwise PNLCS does not call it,
+  `optionSources()` of the deprecated `ModuleOptionSourceInterface` when the
+  manifest lists none, and must be public, not static and take no required arguments. Otherwise PNLCS does not call it,
   logs a warning and keeps the field's static `options`.
 - It returns `[value => label]`. Empty values and labels are dropped, and at
   most 200 options are kept. They are added to the field's static `options`.
@@ -431,7 +494,7 @@ public function manifest(): ModuleManifest
 | `hint` | `hint` | help text for the type, printed as HTML at the top of the **Add server** form |
 | `port` | `port` | the port filled in when the type is chosen, as long as staff have not typed one |
 
-A module that implements `ModuleServerFormInterface` instead returns the same
+A module that implements the deprecated `ModuleServerFormInterface` instead returns the same
 profile as an array, with the keys of the second column; it is used when the
 manifest gives no profile.
 
@@ -441,9 +504,9 @@ manifest gives no profile.
   8443. To hide a field, say `false`.
 - The labels and the hint are printed as the module returns them; translate
   them in the module (`__('acmecloud::server.api_key')`) if you need to.
-- `port` only fills in the form. For a server saved without a port, the
-  **Test** button uses a port PNLCS knows for the built-in types and port 22
-  for any other type, so have staff enter the port.
+- `port` fills in the form, and the **Test** button uses it for a server saved
+  without a port. A type that declares none is tested on port 22, unless it is
+  one PNLCS knows.
 - A profile that throws is ignored. The profile is read for switched-off
   modules too, so a server whose module was switched off still shows the
   right fields when it is edited.
@@ -500,7 +563,8 @@ At most 12 metrics are kept.
 `key => ['used' => …, 'limit' => …]`. Only two things call it: the hourly
 usage poll and the customer's live-usage request.
 
-- Values are stored as whole numbers. A value that is not a number is stored
+- Values are kept as whole numbers: a fraction is rounded to the nearest one
+  (99.6 becomes 100). A value that is not a number is stored
   as unknown and shown as a dash; a `limit` of `null` or 0 is shown as no
   limit.
 - A metric the snapshot leaves out keeps its last stored value.
@@ -523,21 +587,31 @@ leaves the column as it is.
 - Staff: the **Resource Usage** card on the service's admin page shows the
   stored metrics, bars for `bytes` and numbers for the rest.
 - Customers: the service page asks for a fresh reading
-  (`/client/services/<id>/usage`), which answers with the declared metrics.
-  At present the page draws the declared tiles only for a module that
-  implements the deprecated `ModuleUsageInterface`; for a module that gives
-  its provider on the manifest alone, the staff card and the stored columns
-  are what works.
+  (`/client/services/<id>/usage`), which answers with the declared metrics,
+  and draws one tile for each, bars for `bytes` and numbers for the rest. The
+  tiles appear on an **Active** service that has a server, for every module
+  with a usage provider.
+
+The answer also has the keys older pages read, filled from metrics of the same
+name: `disk` and `bandwidth`, `ram` (`bytes`), `cpu` (`percent`), and `counts`
+from `domains`, `emails`, `ftp` and `databases` (`count`).
 
 `ModuleUsageInterface` (`usageMetrics()`, `usageSnapshot(Service)`) is the
 earlier form of the same thing, with the same arrays. PNLCS wraps it in
 `App\Support\Module\LegacyUsageProvider` and treats it like any provider. It
 is deprecated and to be removed in PNLCS 2.0; new code uses the manifest.
 
-HestiaCP, cPanel/WHM, Plesk and DirectAdmin report disk and bandwidth this
-way. HestiaCP and cPanel read one account list per server per poll; Plesk and
-DirectAdmin ask per service (Plesk one request, DirectAdmin two). Plesk
-reports usage only, with no limits.
+Eight built-in modules report this way:
+
+| Module | Reports | How it reads |
+|---|---|---|
+| cPanel/WHM | disk, bandwidth | the server's account lists, kept for a minute and shared by the poll and the service pages |
+| HestiaCP, aaPanel | disk, bandwidth | one account list per server per poll |
+| Plesk | disk, bandwidth, without limits | one request per service |
+| DirectAdmin | disk, bandwidth | two requests per service |
+| Panelica | disk, bandwidth (no limit), the number of domains, mailboxes, FTP accounts and databases, and CPU and RAM when the panel offers them | up to three requests per service |
+| Proxmox VE | disk, bandwidth | one list of guests per server per poll, and the month's traffic per guest |
+| Vultr | the disk size of the plan, without a usage figure | one list of instances per server per poll |
 
 ## Results and retries
 
@@ -608,7 +682,7 @@ same name always wins over a discovered one.
 |---|---|
 | `php artisan module:check` | Check every manifest that names a class, and every registered server, gateway, registrar and SSL module: the manifest, the class and its interface, the provider, `version`, `requires.contracts`, every scope's schema, the credentials, `capabilities()` and `manifest()` (it must not throw, must return a `ModuleManifest`, and each option source must be a public, non-static method with no required arguments). Lists the problems and exits with an error when there are any |
 | `php artisan module:check --type=server --name=acmecloud` | The same, listing one module's problems |
-| `php artisan module:migration-status` | One line per module: type, name, source (`core` or `manifest`), `platform` or `legacy`, and the number of declared fields per scope. `--type=server` limits it to one type |
+| `php artisan module:migration-status` | One line per module: type, name, source (`core` or `manifest`), `platform` or `legacy`, the number of declared fields per scope, and what the manifest declares. `--type=server` limits it to one type |
 | `php artisan module:migrate-config acmecloud` | Dry run: lists the products of that module whose old top-level values are not yet in the namespace |
 | `php artisan module:migrate-config acmecloud --apply` | Copies them into `config_options['modules'][<name>]`; the old keys stay. Only the product scope is supported |
 | `php artisan pnlcs:module-queue` | Runs the due retries (`--id=` runs one entry now) |
@@ -621,9 +695,15 @@ The same report as `module:migration-status` is in the admin area under
 `manage_settings` permission). It lists the server, gateway, registrar and SSL
 modules by type, each with its source (*Built-in* or *Manifest*), its
 configuration (*Platform*, *Legacy*, or *Error* when the class cannot be
-created), the number of fields per scope, its capabilities and a *Product
-card* badge when it implements `ModuleProductPanelInterface`. Addons are not
-listed.
+created), the number of fields per scope, what its
+[module manifest](#the-module-manifest) declares, its capabilities and a
+*Product card* badge when it implements `ModuleProductPanelInterface`. Addons
+are not listed.
+
+The **Manifest declares** column shows *Server form*, *Option lists*, *Usage* and
+*Settings* (a `settingsSchema`); the command prints them as `form`, `options`,
+`usage` and `settings`. A capability declared through one of the deprecated
+interfaces counts too. `clientPanelPort` is not shown.
 
 ## Migration of existing modules
 

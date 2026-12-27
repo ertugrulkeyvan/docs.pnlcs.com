@@ -3,6 +3,8 @@ sources:
   - CONTRIBUTING.md
   - SECURITY.md
   - .env.testing.example
+  - composer.json
+  - tests/Pest.php
 ---
 
 # Contributing
@@ -51,14 +53,23 @@ The suite runs against a MySQL database of its own. Copy
 php artisan test
 ```
 
-On a machine with several cores the suite runs faster in parallel. The
-installer's tests share `storage/installed.lock`, so they run in a second,
-serial pass:
+On a machine with several cores the suite runs faster in parallel:
+
+```bash
+composer test:parallel
+```
+
+This runs two passes. The installer's tests and a few others share files that
+the whole installation uses (`storage/installed.lock`, for one), so they run in
+a second, serial pass. By hand:
 
 ```bash
 php artisan test --parallel --exclude-group=serial
 php artisan test --group=serial
 ```
+
+A plain `php artisan test --parallel` mixes the two, and tests that have nothing
+to do with your change fail.
 
 Each parallel process uses its own copy of the test database
 (`pnlcs_test_test_1`, `_2`, …), so the database user must be allowed to create

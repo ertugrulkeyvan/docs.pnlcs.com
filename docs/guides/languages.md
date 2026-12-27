@@ -11,9 +11,17 @@ sources:
 
 # Languages & Translations
 
-PNLCS ships in **30 languages**. English, Turkish, Polish, Chinese and German
-are complete, and Italian is fully translated too; the others cover most of
-the interface and fall back to English where a text is missing.
+PNLCS ships in **31 languages**:
+
+- **Complete**: English, Turkish, Polish, Chinese and German.
+- **Nearly complete**: Spanish, Bulgarian, Brazilian Portuguese and French. The
+  newest texts are still in English. Much of the French and Brazilian
+  Portuguese is machine translated.
+- **About nine tenths**: Italian, Ukrainian and Russian.
+- **Barely started**: the other 19. Almost everything shows in English until
+  you translate it, by hand or [with AI](#translate-with-ai).
+
+A text a language does not have yet is shown in English.
 
 ## Switch languages on
 
@@ -24,7 +32,9 @@ the interface and fall back to English where a text is missing.
 
 **Settings** tab:
 
-- **Default Language**: the language new visitors and new customers get. The
+- **Default Language**: the language new visitors and new customers get. A
+  customer whose own language is switched off, or who has none, sees the site
+  and gets [email](configure-email.md#email-templates) in it too. The
   list offers every language that is switched on, and every language that is
   fully translated; choosing one that is off switches it on.
 - **Show the language in the address**: the default language keeps its
@@ -44,8 +54,10 @@ page.
 ## Translate with AI
 
 1. **Setup → Languages**: the **AI Translation Settings** card at the top of the
-   page takes an **OpenAI API Key** and the **OpenAI Model** (`gpt-4o-mini`,
-   the default, `gpt-4o`, `gpt-4.1-mini`, `gpt-4.1`, `gpt-5-mini` or `gpt-5`).
+   page takes an **OpenAI API Key** and the **OpenAI Model** (`gpt-6-luna`,
+   the default, `gpt-6.1-terra` or `gpt-6.2-sol`). A model you saved earlier
+   stays selected; if OpenAI has switched it off, the run stops with an error
+   until you choose another.
    Save them once. The key is never shown again; leave the field empty to
    keep it.
 2. Press **Translate** next to a language. The **Translate with AI** panel at

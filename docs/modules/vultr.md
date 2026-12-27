@@ -6,6 +6,8 @@ sources:
   - app/Http/Controllers/Admin/ProductController.php
   - app/Services/ProvisioningService.php
   - resources/views/admin/config/servers.blade.php
+  - resources/views/client/services/show.blade.php
+  - app/Services/Module/ModuleUsage.php
 vars:
   install_folder: /var/www/pnlcs
 ---
@@ -90,7 +92,7 @@ instance to finish building.
 | Unsuspend | The instance is **started** |
 | Terminate | The instance is **deleted**, with its disk. This cannot be undone |
 | Change package | The instance is moved to the plan in the new product's `vultr_plan` (or `plan`) key |
-| Usage, hourly | For each active service: the plan's disk size (stored as the disk limit, in MB), RAM, vCPU count and main IP. Vultr does not report disk use |
+| Usage, hourly | For each active service: the plan's disk size (stored as the disk limit, in MB), RAM, vCPU count and main IP. Vultr does not report disk use, so the **Disk Usage** shown to staff and, on an active service's page, to the customer has only the limit |
 
 **Change password is not supported.** It always fails with "Password change via API is not supported for Vultr VPS.
 Use SSH or reinstall."

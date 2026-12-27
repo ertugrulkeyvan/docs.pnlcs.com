@@ -76,9 +76,10 @@ the to-do list are shown to everyone.
 2. Assign a **role**.
 3. Optionally tick the **Support departments** they handle and **Email new
    tickets in these departments**: they then get an email for each new
-   ticket a client opens in one of those departments. The company email is
-   told about every new ticket as before. See
-   [Staff alerts](support.md#staff-alerts).
+   ticket a client opens in one of those departments. **Email client replies
+   in these departments** does the same for replies, and is off until you tick
+   it. The company email is told about every new ticket and reply as before.
+   See [Staff alerts](support.md#staff-alerts).
 4. Save, and give them the username and password yourself: PNLCS does not email
    them. They sign in at `https://example.com/admin/login` and can change the
    password under **My Account**.
@@ -88,6 +89,14 @@ the to-do list are shown to everyone.
 Delete their account on **Setup → Admin Accounts**. They can no longer sign
 in, and every API credential the account owned is deleted with it. You cannot
 delete your own account.
+
+## What staff set for themselves
+
+- **My Account**: their name, email, password, language, and the order of
+  **Ticket replies** ([Support Desk](support.md#working-a-ticket)).
+- **Dark Mode**, under their name in the top bar, switches the admin area to
+  its dark theme. It is off until they turn it on, whatever their computer
+  prefers, and is remembered in that browser. Nobody else's screen changes.
 
 ## Example roles
 

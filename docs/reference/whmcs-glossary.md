@@ -70,7 +70,7 @@ what PNLCS does not have. For moving your data, see
 | System → Update WHMCS | **Setup → Updates** ([Updating](../install/updating.md)) |
 | Logs → Activity Log | **Utilities → Activity Log** |
 | Logs → Module Log, Email Message Log | **Utilities → System Logs**, then **Module Logs** or **Email Logs** in the sidebar |
-| (none) | **Utilities → Import WHMCS** reads clients, domains and services from a WHMCS database ([guide](../guides/migrate-from-whmcs.md#import-from-the-whmcs-database)) |
+| (none) | **Utilities → Import WHMCS** reads clients, domains, services and closed invoices from a WHMCS database ([guide](../guides/migrate-from-whmcs.md#import-from-the-whmcs-database)) |
 
 ## Setup menu
 
@@ -78,7 +78,7 @@ what PNLCS does not have. For moving your data, see
 |---|---|
 | General Settings | **Setup → General Settings**, cards under tabs ([General Settings](general-settings.md)) |
 | General Settings → Mail → BCC Messages | **General Settings → Notifications → Mail Configuration → Send a copy of every email to**; per template, **Send a copy to** under **Setup → Email Templates**. Emails that carry a password, a sign-in link or a verification code are never copied |
-| Automation Settings | On **General Settings**: the **Automation** card (**Automation** tab), and the **Automatic Payment**, **Invoices** and **Late Fees** cards (**Invoicing** tab). Run times are fixed ([Scheduled commands](scheduled-commands.md)) |
+| Automation Settings | On **General Settings**: the **Automation** card (**Automation** tab), and the **Automatic Payment**, **Invoices** and **Late Fees** cards (**Invoicing** tab). The daily billing run starts at the time set on the **Invoices** card ([Scheduled commands](scheduled-commands.md)) |
 | Fraud Protection | **General Settings → Security → Fraud Screening** (MaxMind, FraudLabs Pro; [guide](../guides/fraud-screening.md)) |
 | Sign-In Integrations | **General Settings → Security → Social Login** (Google, GitHub) |
 | Staff Management → Administrator Users, Administrator Roles | **Setup → Admin Accounts**, **Admin Roles** ([Staff and roles](../guides/staff-and-roles.md)) |

@@ -72,7 +72,9 @@ It can be deleted, but not edited without giving it a country.
 
 With **Keep the EU countries' VAT rates up to date** ticked (top of the
 page, off by default), PNLCS checks the standard VAT rate of the 27 EU
-member states every morning at 05:20, before renewal invoices are raised.
+member states once a day, 40 minutes before the
+[daily billing run](../concepts/billing-lifecycle.md#what-runs-when) (05:20 by
+default).
 The rates come from the European Commission's tax database (TEDB). If it
 does not answer, a public list (`ibericode/vat-rates`) is used instead; if
 neither answers, the rules are left as they are.

@@ -64,7 +64,7 @@ box.
 | **Terminate** | Stopped, protection lifted, deleted with its disks; its pool addresses, additional ones included, go back to the pool |
 | **Upgrade / downgrade** | Additional IPv4 addresses are taken from the pool first; a pool that cannot give them all changes nothing. Then new cores and memory are set (a running KVM takes them at its next reboot); the disk grows if the new size is larger and is never shrunk |
 | **Every minute** | The scheduler moves on reinstalls, restores, snapshot rollbacks and image downloads |
-| **Every hour** | Disk usage and this month's traffic are read into the service |
+| **Every hour** | Disk usage and this month's traffic are read into each active service |
 
 PNLCS never deletes a machine that does not carry its mark for that service,
 and treats a machine that is already gone as removed rather than failing.

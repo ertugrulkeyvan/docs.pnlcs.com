@@ -34,6 +34,8 @@ see in the store. It exists only while the addon is active.
 - in each group, its products that are neither hidden nor retired: name, slug, payment type, description (as
   written, in Markdown, and as HTML), whether tax applies, the order link, and the price and setup fee of each
   billing cycle the product is sold on;
+- for each product, `priced_by_options`: `true` when the product is **Priced by its configurable options**, so that a
+  price of 0 does not mean it is free;
 - the product's configurable options and their values that are not hidden, priced on the product's cycles (a value
   not sold on a cycle has no price for it);
 - the product addons offered with it that are neither hidden nor retired, priced the same way. An addon sold on none

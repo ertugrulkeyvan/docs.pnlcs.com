@@ -32,6 +32,7 @@ sources:
   - app/Support/BillingAddressRequirement.php
   - resources/views/admin/invoices/index.blade.php
   - resources/views/admin/clients/edit.blade.php
+  - app/Services/InvoiceMergeService.php
 ---
 
 # Invoices, Credit and Refunds
@@ -47,13 +48,14 @@ status means is on
 The other tabs are **All**, **Awaiting approval** (bank transfers a customer
 reported), **Paid**, **Overdue**, **Cancelled** and **Drafts**, plus **Needs
 checking** when automatic payment is on. Tick invoices to mark them paid,
-cancel, send or remind them in one go. Click a column heading (number,
+cancel, send or remind them in one go, or to
+[merge them](#merge-open-invoices). Click a column heading (number,
 client, date, due date, total or status) to sort the list by it; click again
 to turn the order round.
 
 ## Generate due invoices now
 
-Renewal invoices are raised every morning at 06:00
+Renewal invoices are raised once a day, at 06:00 by default
 ([The Billing Lifecycle](../concepts/billing-lifecycle.md#recurring-billing)).
 **Generate due invoices now** starts the same run at once, with the same
 rules about what is due and how it is split into invoices:
@@ -63,7 +65,7 @@ rules about what is due and how it is split into invoices:
 
 Both need the permission to create invoices. When the run ends, a message
 lists the invoices it created, or says that nothing was due. Only one run
-goes at a time: the button, the morning run and the API's `geninvoices` share
+goes at a time: the button, the daily run and the API's `geninvoices` share
 one lock, so the same renewal is never invoiced twice. If a run is already
 going you are told *An invoice run is already in progress. Try again in a few
 minutes.*
@@ -114,7 +116,7 @@ and domains** on the form. The block starts closed; **Show** opens it once a
 client is chosen, and what you ticked is still sent when you close it again.
 
 Each ticked item is billed as a renewal, with the line, price and period the
-morning run would write: paying the invoice renews it and moves its next due
+daily run would write: paying the invoice renews it and moves its next due
 date on. You can do this before the item is due, or for a service whose
 customer turned auto-renew off. Typed lines can go on the same invoice.
 
@@ -171,6 +173,7 @@ The buttons at the top depend on the status:
 | **Issue** | Draft | Numbers the draft and sends it ([Draft renewal invoices](#draft-renewal-invoices)) |
 | **Delete draft** | Draft without a number | Removes the draft |
 | **Cancel** | anything not Paid, Cancelled, Refunded or Draft | Voids the invoice |
+| **Cancel, Do Not Raise Again** | the same, when the invoice bills a renewal | Voids the invoice and holds its renewals back ([Cancel](#cancel)) |
 | **Delete proforma** | proformas (greyed out unless the proforma is unused) | Removes the proforma ([Delete an unused proforma](#delete-an-unused-proforma)) |
 | **Send** | anything but a Draft | Emails the invoice again |
 | **Remind** | Unpaid, Overdue, Partially Paid, Payment Pending | Sends a payment reminder now |
@@ -240,6 +243,44 @@ incoming transfers to invoices and record the payment for you.
 balance that was applied to it, goes back to the customer's credit balance. A
 paid invoice cannot be cancelled; refund it.
 
+On an invoice that bills a renewal, **Cancel** lets the next billing run raise
+the renewal again. **Cancel, Do Not Raise Again** holds it back until the
+item's due date changes, and the cancelled invoice says so
+([Cancellations](../concepts/billing-lifecycle.md#cancellations)). Both are
+also buttons for the invoices ticked in the list. If you used plain **Cancel**
+by mistake, tick the invoice on the **Cancelled** tab and press **Cancel, Do
+Not Raise Again** there, before the next run.
+
+### Merge open invoices
+
+When a customer has several open invoices, make them one: tick them on
+**Billing → Invoices** and press **Merge** (staff need the permission to
+manage invoices).
+
+- The lines, orders and billable items move to the oldest invoice, which keeps
+  its number. Its due date becomes the earliest of the merged ones.
+- The others are cancelled and keep their numbers. The activity log records
+  where their lines went.
+- Paying the merged invoice does what paying each one would have done: it
+  renews the services, or accepts the orders.
+- The customer is not emailed. Press **Send** on the merged invoice if they
+  should get it.
+
+All of them are merged or none: when one cannot be, a message says which and
+why. The invoices must
+
+- belong to one customer, and be **Unpaid** or **Overdue**;
+- carry no payment, refund or credit, no payment the customer has reported, and
+  no card charge that is under way or waiting for review;
+- not be credit notes, not have been sent to KSeF, and not be part of a payment
+  the customer has started for several invoices;
+- be all proformas or all invoices, in the same currency, at the same exchange
+  rate and with the same tax;
+- be all from new orders or all not: an order's invoice cannot be merged with a
+  renewal invoice.
+
+A merge cannot be undone.
+
 ### Delete an unused proforma
 
 On a [proforma](#proformas-and-vat-invoices), **Delete proforma** removes the
@@ -277,6 +318,10 @@ Partially Paid.
 
 A refund does not touch the services the invoice paid for: cancel them
 yourself if they should end.
+
+A refund you make in the gateway's own dashboard, or a dispute you lose there,
+is also recorded on the invoice for some gateways, once the gateway's webhook
+reports it: see [Payment Gateways](payment-gateways.md#refunds).
 
 A [payment fee](payment-gateways.md#payment-fees) the customer paid is not
 part of what can be refunded, unless its gateway has **Refund the fee with
@@ -363,7 +408,7 @@ on, an Add Funds invoice is a proforma, and paying it issues no VAT invoice.
 
 ## Draft renewal invoices
 
-By default a renewal invoice is numbered and emailed the moment the morning
+By default a renewal invoice is numbered and emailed the moment the daily
 run raises it. If you want to check renewals first, tick **Prepare renewal
 invoices as drafts, issued by staff** (**Setup → General Settings →
 Invoicing → Invoices**, off by default). The renewal run, also when started
@@ -420,7 +465,8 @@ Settings → Invoicing → Invoices**:
 
 | Setting | Default |
 |---|---|
-| **Invoice numbering scheme** | `INV-{year}{month}-{num}` |
+| **VAT invoice numbering scheme** | `INV-{year}{month}-{num}` |
+| **First number** | empty (starts at 1) |
 | **Reset numbering each year** | Off |
 | **Default payment due (days)** | 14 |
 | **Default Payment Method for New Clients** | |
@@ -429,10 +475,31 @@ The scheme takes `{year}`, `{yy}`, `{month}`, `{day}` and `{num}`; `{num}` is
 six digits with leading zeros. To use another width, write it after a colon:
 `{num:4}` gives `0042` (any width from 1 to 9). The width only pads: a number
 that has more digits is written in full, and changing the width continues the
-same series. This works in the proforma scheme too. The number continues from the highest one
-already issued, so changing the scheme does not restart the count. With
-**Reset numbering each year**, only this year's invoices count, so each
-January starts again at 1. The card shows the **Last invoice** and a
+same series. This works in the proforma scheme too.
+
+Where the count goes on from depends on where `{num}` stands:
+
+- **`{num}` last, with no digit right before it**, like the default, or `{num}`
+  on its own: from the highest number already issued, so changing the scheme
+  does not restart the count. With **Reset numbering each year**, only this
+  year's invoices count, so each January starts again at 1.
+- **`{num}` first**, like `{num:1}/{year}` (`1/2026`): from the highest number
+  with the same text behind it. With the year in that text the count starts
+  again at 1 every January, with the month every month, even with **Reset
+  numbering each year** off.
+- **Text after `{num}`, or a digit right before it**, like `{year}{num}`: from
+  the highest number that begins with the same text, so here too a new year or
+  month in that text starts the count again.
+
+**First number** is for a series you continue from another system: the lowest
+`{num}` it issues. Enter only the part that `{num}` stands for: after
+`INV-2026-000411`, with the scheme `INV-{year}-{num}`, enter `412`. Once the
+series has issued that number or a higher one, the setting has no more effect,
+so with a yearly reset the next January still starts at 1. It never lowers a
+count that is already higher. Proformas have their own **First proforma
+number**.
+
+The card shows the **Last invoice** and a
 **Preview** of the next; with the proforma scheme on, its own **Last
 proforma** and **Preview** are shown under it.
 

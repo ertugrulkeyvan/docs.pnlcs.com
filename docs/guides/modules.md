@@ -44,6 +44,9 @@ Gateways**, `manage_registrars` for **Domain Registrars**, `manage_servers` for
 **SSL Modules** and `manage_products` for **Add-ons** (see
 [Staff permissions](../reference/staff-permissions.md)).
 
+Each of these pages lists what is switched on first, under **Active**, and the
+rest below it under **Inactive**.
+
 **Setup → Server modules** shows each server module with:
 
 - **Source**: *Built-in* (ships with PNLCS) or *Third-party* (added by you).
@@ -65,7 +68,8 @@ An active addon that adds admin pages puts its links in the top-bar menu
 where they belong: KSeF and Bank payments, for example, appear under
 **Billing**. Links an addon does not place go into an **Add-ons** menu in the
 top bar, which ends with **Manage add-ons**. That menu is not shown while no
-active addon has a link for it.
+active addon has a link for it. An addon with several pages can also show a
+section of its own at the top of the left sidebar while one of its pages is open.
 
 ## Where the settings are
 
@@ -75,7 +79,7 @@ Credentials and options stay on each type's own page:
 |---|---|
 | Payment gateways | **Setup → Payment Gateways** ([guide](payment-gateways.md)) |
 | Servers | **Setup → Servers**, per server ([guide](connect-a-server.md)) |
-| Registrars | **Setup → Domain Registrars** ([guide](sell-domains.md)), with the **Default registrar** at the top: used for a domain extension that names no registrar of its own. Only switched-on registrars are offered |
+| Registrars | **Setup → Domain Registrars** ([guide](sell-domains.md)). The [**Default registrar**](sell-domains.md#the-default-registrar), used for a domain extension that names no registrar of its own, is under **Setup → General Settings → Domains** |
 | SSL | **Setup → SSL Modules** |
 | Addons | **Setup → Add-ons** |
 
@@ -94,7 +98,7 @@ Credentials and options stay on each type's own page:
 
 Drop the module's folder into `modules/` with its `pnlcs.json` manifest; it
 appears on its type's page on the next page load. A server module is marked
-*Third-party* on **Setup → Server modules**. Nothing
+*Third-party* on **Setup → Server modules**, under the name its manifest gives. Nothing
 in PNLCS itself is edited, so updates leave it in place.
 
 To write one: [Writing a module](../developer/modules.md).
@@ -102,5 +106,5 @@ To write one: [Writing a module](../developer/modules.md).
 **Setup → Module platform** lists the server, gateway, registrar and SSL
 modules and says, for each, whether it declares its settings on the module
 platform (*Platform*) or still uses its own form (*Legacy*), with the number
-of declared fields and its capabilities. It is for module developers; nothing
+of declared fields, what its module manifest declares and its capabilities. It is for module developers; nothing
 can be changed there. See [Module settings platform](../developer/modules-platform.md).

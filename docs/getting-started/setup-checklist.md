@@ -20,7 +20,8 @@ around them.
 - **Company Information**: company name, address and **Company Email**.
 - **Localization**: default language, default country, date format and
   timezone.
-- **Invoices**: the numbering scheme and the default payment due (days).
+- **Invoices**: the numbering scheme and the default payment due (days). If
+  your invoice numbers continue from another system, set **First number** too.
 - **Terms and Privacy**: the addresses of your Terms of Service and Privacy
   Policy. The registration form links to them; left empty, it names them
   without a link.
@@ -76,7 +77,9 @@ your server's module, with a billing cycle and a price.
 ## 6. Domain pricing *(if you sell domains)*
 
 **Setup → Domain Pricing** for the extensions and their prices, and
-**Setup → Domain Registrars** for the registrar that registers them.
+**Setup → Domain Registrars** for the registrar that registers them. The
+**Default registrar**, for extensions that name none of their own, is on
+**Setup → General Settings → Domains**.
 
 ➡️ [Sell Domains](../guides/sell-domains.md)
 

@@ -45,7 +45,8 @@ All other reports show what is in the database now.
 
 **Export CSV** (top right, shown when the report has rows) downloads the
 table with the same filters, as `<report>-<date>.csv`. The file has the
-column names as its first row. The totals row is not included.
+column names as its first row. The totals row, and the figures and notes some
+reports show under the table, are not included.
 
 ## The reports
 
@@ -57,13 +58,13 @@ column names as its first row. The totals row is not included.
 | **Annual Income Report** | Financial | Year | Income, fees, refunds and net per month of the year, with totals. |
 | **Clients by Country** | Client | — | Number of clients and active clients per country. |
 | **Client Sources** | Client | — | Number of clients who came through an affiliate (*Affiliate referral*) and of those who did not (*Direct/Unknown*). |
-| **Customer Retention** | Client | — | Active and inactive/closed clients, retention rate, and the average age of active clients in days. |
+| **Customer Retention** | Client | — | Customer churn and revenue churn for this month and the twelve before it, with the accounts as they stand today under the table. See [Customer Retention](#customer-retention). |
 | **Daily Performance** | Financial | Month | For each day of the month: active orders, new invoices, paid invoices and new tickets. |
 | **Disk Usage Summary** | Service | — | Disk used, limit and usage % per active service from the last usage poll, fullest first (up to 100). |
 | **Domain Renewal Reminders** | Domain | — | Active domains expiring in the next 90 days, with registrar, days left and renewal amount. |
 | **Domains Overview** | Domain | — | Number of domains and recurring revenue per status and registrar. |
 | **Income by Product** | Financial | Dates | Revenue and number of invoices per product, from invoices paid in the period. Only hosting, setup fee and overage lines are credited to a product; domain, addon and upgrade lines are not. Add Funds top-ups and payments for several invoices are left out: the invoices their money pays are counted instead. |
-| **Income Forecast** | Financial | — | Renewals due and projected income per month for the next 12 months, from active services. |
+| **Income Forecast** | Financial | — | Renewals due and projected income per month for the next 12 months, from active services. See [Income Forecast](#income-forecast). |
 | **Income Summary** | Financial | Dates | Income, fees and refunds per month from transactions in the period. |
 | **New Customers** | Client | Dates | New client accounts per month. |
 | **Product Suspensions** | Service | — | Suspended services with the suspension reason. |
@@ -83,6 +84,49 @@ Income figures come from recorded transactions. Affiliate commissions and
 payouts are left out of the income reports, but **Transactions List** shows
 them. Disk usage is updated by the scheduled usage poll (see
 [Scheduled Commands](../reference/scheduled-commands.md)).
+
+### Customer Retention
+
+Each row is a month, newest first; the current one is marked *(so far)*.
+
+- **Customers at Start**: customers with at least one recurring service when
+  the month began. Active and suspended services count, on a billing cycle and
+  with a price above zero. One-time and free services do not.
+- **Customers Lost** and **Customer Churn %**: those who had none left at the
+  end of the month, and their share of the customers at the start. Customers
+  gained during the month are not in the figure.
+- **MRR at Start**: monthly recurring revenue, each price spread over its
+  billing cycle, in the default currency.
+- **Revenue Lost** and **Revenue Churn %**: what the customers from the start
+  of the month pay less at its end. A service replaced by another in the same
+  month is not a loss.
+
+Read the figures with these limits in mind:
+
+- Past prices are not stored, so every month is worked out with today's
+  prices. Upgrades and price changes do not show.
+- Domains and addons are not included.
+- Deleting a client removes them from past months too.
+- A service that ended with no end date on record is in no month. A note under
+  the table counts them, since churn may then be higher than shown.
+- A service whose invoices were all left unpaid never counts as a customer
+  once it has ended.
+
+The small table underneath shows **Active Clients**, **Inactive/Closed**,
+**Accounts Marked Active** and **Avg Client Age (days)**. *Accounts Marked
+Active* is not a retention rate: an account keeps that status when its
+services end.
+
+### Income Forecast
+
+The forecast runs from today to the same day next year. A service that renews
+is counted at every renewal in that time: a monthly service twelve times, a
+yearly one once. A service that will not be invoiced again (auto-renew off, a
+cancellation waiting, or a one-time price) is counted once, on its due date.
+
+Only active services with a due date from today on are counted, at their
+current price. Domains, addons, suspended services and services already past
+their due date are not in it.
 
 ## Adding a report
 
