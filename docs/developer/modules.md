@@ -63,7 +63,7 @@ above is `Modules\Gateways\AcmePay\AcmePayModule`.
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | yes | Unique key, stored on invoices, products and settings. Lower-case, no spaces. |
-| `type` | yes | `gateway`, `server`, `registrar` or `ssl` |
+| `type` | yes | `gateway`, `server`, `registrar`, `ssl` or `mail` |
 | `class` | yes | Fully qualified class name of the module |
 | `provider` | no | Fully qualified class of a Laravel service provider in the module's folder: its own routes, views, migrations and scheduled tasks (see below) |
 | `requires` | no | `{"pnlcs": ">=1.3 <2"}`: the PNLCS versions the module works with. An update to a version outside it does not start until the operator updates the module, disables it, or chooses to go ahead. It may also list `contracts`, the [module platform](modules-platform.md#manifest) contracts the module uses, which `php artisan module:check` checks |
@@ -94,6 +94,15 @@ load as usual.
 | `server` | `App\Contracts\ServerModuleInterface` | `create`, `suspend`, `unsuspend`, `terminate`, `changePassword`, `changePackage`, `usageUpdate`, `testConnection`, `getConfigFields`, `getModuleName` |
 | `registrar` | `App\Contracts\RegistrarModuleInterface` | `register`, `transfer`, `renew`, `getNameservers`, `saveNameservers`, `getEPPCode`, `getLockStatus`, `toggleLock`, `checkAvailability`, `getConfigFields`, `getModuleName` |
 | `ssl` | `App\Contracts\SslModuleInterface` | `purchaseCertificate`, `getCertificateStatus`, `renewCertificate`, `revokeCertificate`, `reissueCertificate`, `resendValidationEmail`, `changeValidationMethod`, `getApproverEmails`, `getWebServerTypes`, `getCertificateTypes`, `decodeCsr`, `generateCsr`, `testConnection`, `getConfigFields`, `getModuleName` |
+| `mail` | `App\Contracts\MailboxClientInterface` | `fetchMessages`, `markProcessed`, `disconnect` |
+
+A `mail` manifest only gets the module discovered, contract-checked and its
+provider loaded: no core code reads the mail registry. The module's own
+service provider has to rebind `App\Contracts\MailboxClientInterface` in the
+container, falling back to the shipped IMAP client for the departments it
+does not serve, and register the protocol it speaks with
+`App\Services\Mail\MailImportProtocols::register()` so that a department can be
+set to it at all.
 
 A server module that sells something bought per period from someone else (a
 software license, a resold service) can also offer `renew(Service $service): array`.
