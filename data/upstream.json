@@ -1,6 +1,6 @@
 {
   "checked": "6701a0b2",
-  "commit": "6701a0b2",
+  "commit": "2192a49b",
   "files": {
     "api/affiliates.md": "2026-09-24",
     "api/all-endpoints.md": "2026-09-24",
@@ -28,7 +28,7 @@
     "developer/index.md": "2026-09-24",
     "developer/modules-migration.md": "2026-12-02",
     "developer/modules-platform.md": "2026-12-02",
-    "developer/modules.md": "2026-11-28",
+    "developer/modules.md": "2026-12-31",
     "developer/releasing.md": "2026-10-13",
     "developer/themes.md": "2026-12-10",
     "developer/translations.md": "2026-12-22",
